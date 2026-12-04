@@ -103,13 +103,17 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
 
   hydrate: async () => {
     if (get().hydrated) return;
-    const loaded = await loadJournalFromIndexedDB();
-    set({
-      hydrated: true,
-      settings: loaded.settings,
-      entries: loaded.entries,
-      decorations: loaded.decorations,
-    });
+    try {
+      const loaded = await loadJournalFromIndexedDB();
+      set({
+        hydrated: true,
+        settings: loaded.settings,
+        entries: loaded.entries,
+        decorations: loaded.decorations,
+      });
+    } catch {
+      set({ hydrated: true });
+    }
   },
 
   setPage: (page) => set({ currentPage: page }),

@@ -63,7 +63,33 @@ export async function loadJournalFromIndexedDB(): Promise<PersistedJournalState>
     });
 
     if (saved && saved.initialized) {
-      return saved;
+      // Upgrade untouched old default labels/positions smoothly for existing local sessions
+      const oldToNewLabels: Record<string, string> = {
+        Sunlit: "Happy",
+        Meadow: "Calm",
+        Rosewood: "Cozy",
+        "Rainy Blue": "Down",
+        "Warm Clay": "Tired",
+        "Midnight Plum": "Stressed",
+      };
+      const migratedMoods = saved.settings.moods.map((m) => ({
+        ...m,
+        label: oldToNewLabels[m.label] ?? m.label,
+      }));
+      const migratedDecorations = saved.decorations.map((d) => {
+        if (d.id === "dec-cover-washi-1" && d.x === 16 && d.y === 9) {
+          return { ...d, x: 50, y: 12, rotation: -2 };
+        }
+        if (d.id === "dec-cover-sticker-1" && d.x === 78 && d.y === 78) {
+          return { ...d, x: 84, y: 17 };
+        }
+        return d;
+      });
+      return {
+        ...saved,
+        settings: { ...saved.settings, moods: migratedMoods },
+        decorations: migratedDecorations,
+      };
     }
 
     const starter: PersistedJournalState = {

@@ -12,21 +12,21 @@ import type {
 import { addDaysToDateKey, getLocalTodayKey, seedFromDateKey } from "@/lib/dateGrid";
 
 export const DEFAULT_MOODS: MoodOption[] = [
-  { id: "radiant", label: "Sunlit", color: "#F4A261", pattern: "dots" },
-  { id: "calm", label: "Meadow", color: "#8AB17D", pattern: "waves" },
-  { id: "cozy", label: "Rosewood", color: "#E07A8B", pattern: "diagonal" },
-  { id: "pensive", label: "Rainy Blue", color: "#6C8EAD", pattern: "grid" },
-  { id: "tired", label: "Warm Clay", color: "#C5B4A0", pattern: "crosshatch" },
-  { id: "heavy", label: "Midnight Plum", color: "#6D597A", pattern: "solid" },
+  { id: "radiant", label: "Happy", color: "#F4A261", pattern: "dots" },
+  { id: "calm", label: "Calm", color: "#8AB17D", pattern: "waves" },
+  { id: "cozy", label: "Cozy", color: "#E07A8B", pattern: "diagonal" },
+  { id: "pensive", label: "Down", color: "#6C8EAD", pattern: "grid" },
+  { id: "tired", label: "Tired", color: "#C5B4A0", pattern: "crosshatch" },
+  { id: "heavy", label: "Stressed", color: "#6D597A", pattern: "solid" },
 ];
 
 export const PATTERN_OPTIONS: { id: PatternId; label: string }[] = [
-  { id: "dots", label: "Polka Dots" },
-  { id: "waves", label: "Gentle Waves" },
-  { id: "diagonal", label: "Diagonal Ink" },
-  { id: "grid", label: "Graph Grid" },
+  { id: "dots", label: "Dots" },
+  { id: "waves", label: "Waves" },
+  { id: "diagonal", label: "Stripes" },
+  { id: "grid", label: "Grid" },
   { id: "crosshatch", label: "Crosshatch" },
-  { id: "solid", label: "Solid Wash" },
+  { id: "solid", label: "Solid" },
 ];
 
 export const WEATHER_OPTIONS: {
@@ -48,8 +48,8 @@ export const MEDIA_OPTIONS: {
   shortLabel: string;
   accent: string;
 }[] = [
-  { id: "movie", label: "Movie", shortLabel: "Film", accent: "#D96B52" },
-  { id: "series", label: "Series", shortLabel: "Show", accent: "#5C7EA8" },
+  { id: "movie", label: "Movie", shortLabel: "Movie", accent: "#D96B52" },
+  { id: "series", label: "Series", shortLabel: "Series", accent: "#5C7EA8" },
   { id: "anime", label: "Anime", shortLabel: "Anime", accent: "#C95D84" },
   { id: "podcast", label: "Podcast", shortLabel: "Pod", accent: "#8C6BB1" },
   { id: "book", label: "Book", shortLabel: "Book", accent: "#5B8E7D" },
@@ -62,33 +62,33 @@ export const MEDIA_OPTIONS: {
 export const DEFAULT_CUSTOM_TRACKERS: CustomTrackerConfig[] = [
   {
     id: "custom-1",
-    name: "Tea & Hydration",
+    name: "Drinks",
     enabled: false,
     options: [
-      { id: "c1-a", label: "Herbal Tea", color: "#8AB17D", symbol: "tea" },
+      { id: "c1-a", label: "Tea", color: "#8AB17D", symbol: "tea" },
       { id: "c1-b", label: "Coffee", color: "#9C6B4E", symbol: "cup" },
-      { id: "c1-c", label: "Plenty Water", color: "#6C8EAD", symbol: "drop" },
+      { id: "c1-c", label: "Water", color: "#6C8EAD", symbol: "drop" },
     ],
   },
   {
     id: "custom-2",
-    name: "Creative Spark",
+    name: "Creative",
     enabled: false,
     options: [
-      { id: "c2-a", label: "Sketched", color: "#E07A8B", symbol: "pen" },
+      { id: "c2-a", label: "Drew", color: "#E07A8B", symbol: "pen" },
       { id: "c2-b", label: "Wrote", color: "#F4A261", symbol: "note" },
-      { id: "c2-c", label: "Made Music", color: "#6D597A", symbol: "music" },
+      { id: "c2-c", label: "Music", color: "#6D597A", symbol: "music" },
       { id: "c2-d", label: "Rested", color: "#C5B4A0", symbol: "cloud" },
     ],
   },
   {
     id: "custom-3",
-    name: "Social Battery",
+    name: "Social",
     enabled: false,
     options: [
-      { id: "c3-a", label: "Solo Cozy", color: "#6C8EAD", symbol: "moon" },
-      { id: "c3-b", label: "Coffee w/ Friend", color: "#F4A261", symbol: "sun" },
-      { id: "c3-c", label: "Big Gathering", color: "#E07A8B", symbol: "spark" },
+      { id: "c3-a", label: "Solo", color: "#6C8EAD", symbol: "moon" },
+      { id: "c3-b", label: "Hangout", color: "#F4A261", symbol: "sun" },
+      { id: "c3-c", label: "Event", color: "#E07A8B", symbol: "spark" },
     ],
   },
 ];
@@ -119,43 +119,52 @@ export const DEFAULT_DECORATIONS: PlacedDecoration[] = [
     pageKey: "cover",
     kind: "washi",
     assetId: "washi-gingham",
-    x: 16,
-    y: 9,
-    rotation: -6,
+    x: 50,
+    y: 12,
+    rotation: -2,
   },
   {
     id: "dec-cover-sticker-1",
     pageKey: "cover",
     kind: "sticker",
     assetId: "sticker-first-day",
-    x: 78,
-    y: 78,
+    x: 84,
+    y: 17,
     rotation: 8,
   },
 ];
 
 /**
- * Generates a gentle, realistic 21-day starter sample ending around today
- * so first-time visitors immediately see the layered bullet journal feel.
+ * Creates a small sample of entries around today so the app isn't completely empty on first load.
  */
-export function createStarterSampleEntries(todayKey: DateKey = getLocalTodayKey()): Record<DateKey, DayEntry> {
+export function createStarterSampleEntries(
+  todayKey: DateKey = getLocalTodayKey()
+): Record<DateKey, DayEntry> {
   const sampleMoods = ["radiant", "calm", "cozy", "calm", "pensive", "radiant", "tired"];
-  const sampleWeathers: WeatherId[] = ["sunny", "cloudy", "rain", "sunny", "cold", "sunny", "humid"];
+  const sampleWeathers: WeatherId[] = [
+    "sunny",
+    "cloudy",
+    "rain",
+    "sunny",
+    "cold",
+    "sunny",
+    "humid",
+  ];
   const sampleMedia: Array<{ type: MediaType; title: string; rating: 1 | 2 | 3 | 4 | 5 }> = [
-    { type: "anime", title: "Frieren: Beyond Journey's End", rating: 5 },
+    { type: "anime", title: "Frieren", rating: 5 },
     { type: "book", title: "Before the Coffee Gets Cold", rating: 4 },
     { type: "game", title: "Stardew Valley", rating: 5 },
     { type: "movie", title: "Perfect Days", rating: 5 },
     { type: "podcast", title: "99% Invisible", rating: 4 },
-    { type: "trip", title: "Botanical Garden Walk", rating: 5 },
+    { type: "trip", title: "Park Walk", rating: 5 },
   ];
   const sampleHighlights: Array<[string, string]> = [
-    ["Matcha", "Morning sun hit the desk while sketching."],
-    ["Quiet", "Rain tapping on the window all afternoon."],
-    ["Breezy", "Long walk without checking my phone."],
-    ["Cozy", "Soup, thick socks, and two chapters."],
-    ["Spark", "Finished a tricky layout before lunch."],
-    ["Golden", "Shared iced coffee by the corner bakery."],
+    ["Coffee", "Quiet morning before work."],
+    ["Rain", "Stayed in and read for an hour."],
+    ["Walk", "Left my phone at home for a bit."],
+    ["Cozy", "Made soup and watched two episodes."],
+    ["Done", "Finished a project I'd been putting off."],
+    ["Out", "Grabbed iced coffee with a friend."],
   ];
 
   const entries: Record<DateKey, DayEntry> = {};
@@ -164,12 +173,15 @@ export function createStarterSampleEntries(todayKey: DateKey = getLocalTodayKey(
   for (let offset = 18; offset >= 1; offset--) {
     const key = addDaysToDateKey(todayKey, -offset);
     if (Number(key.slice(0, 4)) !== activeYear) continue;
-    // Leave 2 quiet gaps so it feels organic and non-perfectionist
     if (offset === 11 || offset === 5) continue;
 
     const idx = offset % sampleMoods.length;
-    const mediaPick = offset % 3 === 0 ? sampleMedia[(offset / 3) % sampleMedia.length | 0] : undefined;
-    const highlightPick = offset % 2 === 0 ? sampleHighlights[(offset / 2) % sampleHighlights.length | 0] : undefined;
+    const mediaPick =
+      offset % 3 === 0 ? sampleMedia[((offset / 3) | 0) % sampleMedia.length] : undefined;
+    const highlightPick =
+      offset % 2 === 0
+        ? sampleHighlights[((offset / 2) | 0) % sampleHighlights.length]
+        : undefined;
 
     entries[key] = {
       date: key,

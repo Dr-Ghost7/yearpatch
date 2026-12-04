@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Sparkles, Sticker } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sticker } from "lucide-react";
 import { MediaTypeIcon } from "@/components/craft/CraftIcons";
 import { DecorationDrawer, DecorationLayer } from "@/components/craft/DecorationLayer";
 import { ScribbleBlock } from "@/components/craft/ScribbleBlock";
@@ -50,12 +50,12 @@ export function MonthSpreadPage() {
     : null;
 
   return (
-    <div className="relative p-3.5 pb-6 space-y-3.5">
+    <div className="relative p-3 pb-5 space-y-2.5">
       <DecorationLayer pageKey={pageKey} decorateMode={decorateMode} />
 
       {/* Header + Month Stepper */}
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
@@ -64,7 +64,7 @@ export function MonthSpreadPage() {
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <h2 className="font-hand text-3xl font-bold text-[#2F261E] leading-none min-w-[130px] text-center">
+          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none min-w-[124px] text-center">
             {MONTH_NAMES[activeMonth - 1]} {settings.activeYear}
           </h2>
           <button
@@ -88,12 +88,12 @@ export function MonthSpreadPage() {
           ].join(" ")}
         >
           <Sticker className="w-3.5 h-3.5" />
-          {decorateMode ? "Done" : "Decorate"}
+          {decorateMode ? "Done" : "Stickers"}
         </button>
       </div>
 
-      {/* Month Strip Pills */}
-      <div className="relative z-10 flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+      {/* All 12 Months in a 6x2 Wrapped Grid (nothing clipped offscreen) */}
+      <div className="relative z-10 grid grid-cols-6 gap-1">
         {MONTH_ABBR_NAMES.map((abbr, idx) => {
           const mNum = idx + 1;
           const active = mNum === activeMonth;
@@ -103,7 +103,7 @@ export function MonthSpreadPage() {
               type="button"
               onClick={() => setActiveMonth(mNum)}
               className={[
-                "shrink-0 rounded-md px-2 py-1 text-[11px] font-bold transition",
+                "rounded-md py-1 text-[11px] font-bold transition text-center",
                 active
                   ? "bg-[#2F261E] text-[#FAF5EA]"
                   : "bg-[#EFE6D5] text-[#6B5B4B] hover:bg-[#E5D8C2]",
@@ -116,8 +116,8 @@ export function MonthSpreadPage() {
       </div>
 
       {/* Calendar Spread */}
-      <div className="relative z-10 rounded-xl border border-[#D8CBB4] bg-[#FFFDF8]/90 p-2.5 shadow-xs">
-        <div className="grid grid-cols-7 gap-1.5 mb-1.5">
+      <div className="relative z-10 rounded-xl border border-[#D8CBB4] bg-[#FFFDF8]/95 p-2 shadow-xs">
+        <div className="grid grid-cols-7 gap-1 mb-1">
           {MON_FIRST_HEADERS.map((d) => (
             <div
               key={d}
@@ -128,9 +128,9 @@ export function MonthSpreadPage() {
           ))}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {weeks.map((week, wIdx) => (
-            <div key={wIdx} className="grid grid-cols-7 gap-1.5">
+            <div key={wIdx} className="grid grid-cols-7 gap-1">
               {week.map((cell, cIdx) => {
                 if (!cell.dateKey || !cell.dayNumber) {
                   return (
@@ -168,64 +168,69 @@ export function MonthSpreadPage() {
         </div>
       </div>
 
-      {/* Monthly Summary & Gentle Insights */}
-      <div className="relative z-10 rounded-xl border border-[#D8CBB4] bg-[#FFFDF7]/95 p-3.5 shadow-xs space-y-2.5">
+      {/* Compact Mood Color Key */}
+      <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-1">
+        {settings.moods.map((mood) => (
+          <span key={mood.id} className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#5A4C3E]">
+            <span
+              style={{ backgroundColor: mood.color }}
+              className="w-2.5 h-2.5 rounded-xs border border-[#2F261E]/25"
+            />
+            {mood.label}
+          </span>
+        ))}
+      </div>
+
+      {/* Monthly Summary Card */}
+      <div className="relative z-10 rounded-xl border border-[#D8CBB4] bg-[#FFFDF7]/95 p-3 space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
-            {MONTH_NAMES[activeMonth - 1]} Notes
+          <h3 className="font-hand text-xl font-bold text-[#2F261E] leading-none">
+            {MONTH_NAMES[activeMonth - 1]} Summary
           </h3>
           <span className="text-[11px] font-semibold text-[#766859]">
-            {insights.filledDaysCount} days colored
+            {insights.filledDaysCount} days logged
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg border border-[#EAE0CC] bg-[#FAF5EA] p-2.5">
-            <p className="text-[10px] uppercase tracking-wider font-semibold text-[#766859]">
-              Top Mood
-            </p>
+          <div className="rounded-lg border border-[#EAE0CC] bg-[#FAF5EA] px-2.5 py-2">
+            <p className="text-[10px] uppercase font-semibold text-[#766859]">Top mood</p>
             {insights.topMood ? (
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex items-center gap-1.5 mt-0.5">
                 <span
                   style={{ backgroundColor: insights.topMood.mood.color }}
-                  className="w-4 h-4 rounded border border-[#2F261E]/25 shrink-0"
+                  className="w-3.5 h-3.5 rounded-xs border border-[#2F261E]/25 shrink-0"
                 />
                 <span className="text-xs font-bold text-[#2F261E] truncate">
                   {insights.topMood.mood.label} ({insights.topMood.count}d)
                 </span>
               </div>
             ) : (
-              <p className="text-xs text-[#8A7865] mt-1">No moods yet</p>
+              <p className="text-xs text-[#8A7865] mt-0.5">None yet</p>
             )}
           </div>
 
-          <div className="rounded-lg border border-[#EAE0CC] bg-[#FAF5EA] p-2.5">
-            <p className="text-[10px] uppercase tracking-wider font-semibold text-[#766859]">
-              Top Media / Outing
-            </p>
+          <div className="rounded-lg border border-[#EAE0CC] bg-[#FAF5EA] px-2.5 py-2">
+            <p className="text-[10px] uppercase font-semibold text-[#766859]">Top media</p>
             {insights.topMediaType && topMediaMeta ? (
-              <div className="flex items-center gap-1.5 mt-1">
-                <MediaTypeIcon type={topMediaMeta.id} className="w-4 h-4 text-[#2F261E]" />
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <MediaTypeIcon type={topMediaMeta.id} className="w-3.5 h-3.5 text-[#2F261E]" />
                 <span className="text-xs font-bold text-[#2F261E] truncate">
                   {topMediaMeta.label} ({insights.topMediaType.count})
                 </span>
               </div>
             ) : (
-              <p className="text-xs text-[#8A7865] mt-1">No logs yet</p>
+              <p className="text-xs text-[#8A7865] mt-0.5">None yet</p>
             )}
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-lg bg-[#F4ECDC] px-3 py-2 text-xs text-[#4D3F32]">
-          <Sparkles className="w-3.5 h-3.5 text-[#C85A32] shrink-0 mt-0.5" />
-          <span>
-            {insights.weekdayMoodInsight
-              ? `${insights.weekdayMoodInsight}. `
-              : "Every block tells a small story — no pressure for missed days. "}
-            {insights.longestStreak > 0 &&
-              `Longest gentle streak this month: ${insights.longestStreak} days.`}
-          </span>
-        </div>
+        <p className="text-[11px] text-[#5A4C3E]">
+          {insights.weekdayMoodInsight
+            ? `${insights.weekdayMoodInsight}. `
+            : "Tap any day to add mood, weather, or a quick note. "}
+          {insights.longestStreak > 0 && `Best run: ${insights.longestStreak} days.`}
+        </p>
       </div>
 
       {decorateMode && (

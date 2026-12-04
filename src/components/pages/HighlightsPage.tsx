@@ -31,16 +31,16 @@ export function HighlightsPage() {
   }, [entries, settings.activeYear]);
 
   return (
-    <div className="relative p-3.5 pb-6 space-y-3 min-h-[520px]">
+    <div className="relative p-3 pb-5 space-y-2.5 min-h-full">
       <DecorationLayer pageKey="highlights" decorateMode={decorateMode} />
 
-      <div className="relative z-10 flex items-start justify-between gap-2">
+      <div className="relative z-10 flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-hand text-3xl font-bold text-[#2F261E] leading-none">
-            One-Line Highlights
+          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
+            Daily Notes
           </h2>
           <p className="text-[11px] text-[#766859] mt-0.5">
-            One word or emoji, plus a quiet line from the day.
+            One word and a short line per day.
           </p>
         </div>
 
@@ -56,7 +56,7 @@ export function HighlightsPage() {
             ].join(" ")}
           >
             <Sticker className="w-3.5 h-3.5" />
-            {decorateMode ? "Done" : "Decorate"}
+            {decorateMode ? "Done" : "Stickers"}
           </button>
           <button
             type="button"
@@ -69,12 +69,12 @@ export function HighlightsPage() {
         </div>
       </div>
 
-      <div className="relative z-10 space-y-2.5">
+      <div className="relative z-10 space-y-2">
         {highlights.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#D4C5AC] bg-[#FFFDF7]/60 p-6 text-center">
-            <p className="font-hand text-2xl text-[#5A4C3E]">Empty commonplace page</p>
-            <p className="text-xs text-[#8A7865] mt-1">
-              Tap &ldquo;Today&rdquo; or any pixel block to save one word and a short line.
+          <div className="rounded-xl border border-dashed border-[#D4C5AC] bg-[#FFFDF7]/60 p-5 text-center">
+            <p className="font-hand text-xl text-[#5A4C3E]">No notes yet</p>
+            <p className="text-xs text-[#8A7865] mt-0.5">
+              Tap &ldquo;Today&rdquo; or any day block to write a short line.
             </p>
           </div>
         ) : (
@@ -85,24 +85,29 @@ export function HighlightsPage() {
                 key={entry.date}
                 type="button"
                 onClick={() => openDaySheet(entry.date)}
-                className="w-full text-left rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/92 p-3 shadow-xs hover:border-[#A8967E] transition"
+                className="w-full text-left rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/95 px-3 py-2.5 shadow-xs hover:border-[#A8967E] transition"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
                       style={{ backgroundColor: mood?.color ?? "#D8CBB4" }}
-                      className="w-3 h-3 rounded-sm border border-[#2F261E]/20"
+                      className="w-3 h-3 rounded-xs border border-[#2F261E]/20 shrink-0"
                     />
-                    <span className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
+                    <span className="font-hand text-xl font-bold text-[#2F261E] leading-none truncate">
                       {entry.highlightWord || "Note"}
                     </span>
+                    {mood && (
+                      <span className="text-[10px] text-[#766859] font-semibold">
+                        ({mood.label})
+                      </span>
+                    )}
                   </div>
-                  <span className="font-mono-code text-[10px] text-[#8A7865]">
+                  <span className="font-mono-code text-[10px] text-[#8A7865] shrink-0">
                     {entry.date}
                   </span>
                 </div>
                 {entry.highlightNote && (
-                  <p className="text-xs text-[#4D3F32] mt-1.5 leading-relaxed pl-5 border-l-2 border-[#E4D9C3]">
+                  <p className="text-xs text-[#4D3F32] mt-1 leading-snug pl-4 border-l-2 border-[#E4D9C3]">
                     {entry.highlightNote}
                   </p>
                 )}

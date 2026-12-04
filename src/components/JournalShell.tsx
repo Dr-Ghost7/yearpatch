@@ -52,12 +52,15 @@ export function JournalShell() {
     void hydrate();
   }, [hydrate]);
 
-  // Register lightweight offline PWA service worker in production/supported browsers
   useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Silent fallback if unsupported
-      });
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV === "production") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    } else {
+      // Unregister any previously installed SW during local development so HMR stays clean
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        for (const reg of regs) void reg.unregister();
+      }).catch(() => {});
     }
   }, []);
 
@@ -65,18 +68,14 @@ export function JournalShell() {
     { id: "cover", label: "Cover", icon: <BookOpen className="w-3.5 h-3.5" /> },
     { id: "year", label: "Year", icon: <Grid3X3 className="w-3.5 h-3.5" /> },
     { id: "month", label: "Month", icon: <CalendarDays className="w-3.5 h-3.5" /> },
-    { id: "weather", label: "Weather", icon: <CloudSun className="w-3.5 h-3.5" /> },
+    { id: "weather", label: "Sky", icon: <CloudSun className="w-3.5 h-3.5" /> },
   ];
 
   if (settings.optionalPages.media) {
     tabs.push({ id: "media", label: "Media", icon: <Film className="w-3.5 h-3.5" /> });
   }
   if (settings.optionalPages.highlights) {
-    tabs.push({
-      id: "highlights",
-      label: "Notes",
-      icon: <Quote className="w-3.5 h-3.5" />,
-    });
+    tabs.push({ id: "highlights", label: "Notes", icon: <Quote className="w-3.5 h-3.5" /> });
   }
   if (settings.optionalPages.energy) {
     tabs.push({
@@ -92,7 +91,7 @@ export function JournalShell() {
     if (tracker.enabled) {
       tabs.push({
         id: tracker.id as PageId,
-        label: tracker.name.slice(0, 9),
+        label: tracker.name.slice(0, 8),
         icon: <Sparkles className="w-3.5 h-3.5" />,
       });
     }
@@ -103,20 +102,20 @@ export function JournalShell() {
   );
 
   return (
-    <div className="min-h-[100dvh] w-full flex justify-center sm:py-4 sm:px-3">
-      {/* Phone-sized Bullet Journal Frame */}
-      <div className="relative w-full max-w-[440px] min-h-[100dvh] sm:min-h-[780px] sm:max-h-[860px] flex flex-col paper-surface sm:rounded-[28px] sm:border-2 sm:border-[#CBBBA0] sm:shadow-[0_24px_60px_rgba(47,38,30,0.22)] overflow-hidden">
+    <div className="h-[100dvh] w-full flex justify-center sm:items-center sm:py-3 sm:px-3 overflow-hidden">
+      {/* Phone-sized Bullet Journal Frame (pinned header + bottom nav, single inner scroll) */}
+      <div className="relative w-full max-w-[430px] h-full sm:h-[820px] sm:max-h-[94dvh] flex flex-col paper-surface sm:rounded-[26px] sm:border-2 sm:border-[#CBBBA0] sm:shadow-[0_24px_60px_rgba(47,38,30,0.22)] overflow-hidden">
         {/* Left stitched notebook spine */}
-        <div className="absolute left-0 top-0 bottom-0 w-2.5 notebook-spine border-r border-[#DFD2BA]/70 pointer-events-none z-30" />
+        <div className="absolute left-0 top-0 bottom-0 w-2 notebook-spine border-r border-[#DFD2BA]/70 pointer-events-none z-30" />
 
-        {/* Top Notebook Bar */}
-        <header className="relative z-20 flex items-center justify-between gap-2 pl-5 pr-3.5 py-2.5 border-b border-[#E4D9C3] bg-[#FAF5EA]/90 backdrop-blur-xs">
+        {/* Pinned Top Bar */}
+        <header className="relative z-20 shrink-0 flex items-center justify-between gap-2 pl-4 pr-3 py-2 border-b border-[#E4D9C3] bg-[#FAF5EA]/95">
           <button
             type="button"
             onClick={() => setPage("cover")}
             className="text-left min-w-0"
           >
-            <p className="font-hand text-2xl font-bold text-[#2F261E] leading-none truncate">
+            <p className="font-hand text-[26px] font-bold text-[#2F261E] leading-none truncate">
               {settings.title}
             </p>
           </button>
@@ -129,7 +128,7 @@ export function JournalShell() {
                   patternAccessibilityMode: !settings.patternAccessibilityMode,
                 })
               }
-              title="Toggle Color-Blind Pattern Overlay"
+              title="Toggle color-blind patterns"
               className={[
                 "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-bold transition",
                 settings.patternAccessibilityMode
@@ -152,7 +151,7 @@ export function JournalShell() {
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              aria-label="Open journal settings"
+              aria-label="Open settings"
               className="w-7 h-7 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center text-[#5A4C3E] hover:border-[#8D7B68]"
             >
               <Settings2 className="w-3.5 h-3.5" />
@@ -160,16 +159,14 @@ export function JournalShell() {
           </div>
         </header>
 
-        {/* Main Scrollable Page Viewport with Page-Flip Animation */}
-        <main className="relative flex-1 overflow-y-auto pl-2.5">
+        {/* Single Scrollable Page Area */}
+        <main className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden pl-2">
           {!hydrated ? (
-            <div className="flex h-full min-h-[420px] items-center justify-center p-6">
-              <p className="font-hand text-2xl text-[#766859]">
-                Opening your journal pages...
-              </p>
+            <div className="flex h-full items-center justify-center p-6">
+              <p className="font-hand text-2xl text-[#766859]">Loading...</p>
             </div>
           ) : (
-            <div key={currentPage} className="animate-page-flip">
+            <div key={currentPage} className="animate-page-flip min-h-full">
               {currentPage === "cover" && <CoverPage />}
               {currentPage === "year" && <YearGridPage />}
               {currentPage === "month" && <MonthSpreadPage />}
@@ -183,12 +180,12 @@ export function JournalShell() {
           )}
         </main>
 
-        {/* Bottom Bookmark Tab Bar */}
+        {/* Pinned Bottom Tab Bar */}
         <nav
-          aria-label="Journal pages"
-          className="relative z-20 border-t border-[#E4D9C3] bg-[#F5EDE0]/95 pl-3 pr-2 py-2"
+          aria-label="Pages"
+          className="relative z-20 shrink-0 border-t border-[#E4D9C3] bg-[#F5EDE0]/95 pl-3 pr-2 py-1.5"
         >
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             {tabs.map((tab) => {
               const active = currentPage === tab.id;
               return (
@@ -197,7 +194,7 @@ export function JournalShell() {
                   type="button"
                   onClick={() => setPage(tab.id)}
                   className={[
-                    "shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition",
+                    "shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition",
                     active
                       ? "bg-[#2F261E] text-[#FAF5EA] shadow-xs"
                       : "bg-[#FFFDF7]/85 text-[#5A4C3E] border border-[#DFD2BA] hover:border-[#A8967E]",
@@ -211,7 +208,6 @@ export function JournalShell() {
           </div>
         </nav>
 
-        {/* Modals */}
         <DayEntrySheet />
         <JournalSettingsSheet
           open={settingsOpen}

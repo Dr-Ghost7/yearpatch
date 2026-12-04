@@ -190,7 +190,7 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
 
         <div>
           <p className="text-[11px] uppercase tracking-wider font-semibold text-[#766859] mb-1.5">
-            Quiet Unlockable Stickers
+            Stickers (unlock as you log)
           </p>
           <div className="grid grid-cols-3 gap-2">
             {unlockedStickers.map((st) => (

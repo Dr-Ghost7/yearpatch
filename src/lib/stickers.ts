@@ -62,30 +62,30 @@ export const WASHI_TAPES: WashiDefinition[] = [
 export const STICKER_CATALOG: StickerDefinition[] = [
   {
     id: "sticker-first-day",
-    name: "First Ink",
-    description: "Colored your very first day.",
+    name: "First Day",
+    description: "Logged your first day.",
     color: "#F4A261",
     isUnlocked: ({ entries }) => Object.keys(entries).length >= 1,
   },
   {
     id: "sticker-first-week",
-    name: "Gentle Week",
-    description: "Logged all 7 days of a calendar week.",
+    name: "Full Week",
+    description: "Logged all 7 days in a week.",
     color: "#8AB17D",
     isUnlocked: ({ year, entries, moods }) =>
       computeJournalInsights(year, entries, moods).fullWeeksCount >= 1,
   },
   {
     id: "sticker-first-month",
-    name: "Full Moon Spread",
-    description: "Completed every day of a full month.",
+    name: "Full Month",
+    description: "Logged every day of a month.",
     color: "#6C8EAD",
     isUnlocked: ({ year, entries, moods }) =>
       computeJournalInsights(year, entries, moods).fullMonthsCount >= 1,
   },
   {
     id: "sticker-rainy-cozy",
-    name: "Rainy Tea",
+    name: "Rainy Days",
     description: "Logged 3 rainy or stormy days.",
     color: "#5FA8B8",
     isUnlocked: ({ entries }) => {
@@ -97,8 +97,8 @@ export const STICKER_CATALOG: StickerDefinition[] = [
   },
   {
     id: "sticker-media-buff",
-    name: "Story Keeper",
-    description: "Recorded 5 books, films, shows, or outings.",
+    name: "5 Stories",
+    description: "Logged 5 movies, books, games, or trips.",
     color: "#E07A8B",
     isUnlocked: ({ entries }) => {
       const count = Object.values(entries).filter((e) => Boolean(e.media?.title)).length;
@@ -107,8 +107,8 @@ export const STICKER_CATALOG: StickerDefinition[] = [
   },
   {
     id: "sticker-rainbow",
-    name: "Full Palette",
-    description: "Used at least 4 different mood colors.",
+    name: "4+ Moods",
+    description: "Used at least 4 mood colors.",
     color: "#6D597A",
     isUnlocked: ({ entries }) => {
       const distinct = new Set(

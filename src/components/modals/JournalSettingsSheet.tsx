@@ -69,10 +69,10 @@ export function JournalSettingsSheet({
         <div className="flex items-center justify-between border-b border-[#E4D9C3] pb-3">
           <div>
             <h3 className="font-hand text-3xl font-bold text-[#2F261E] leading-none">
-              Journal Desk &amp; Backup
+              Settings &amp; Backup
             </h3>
             <p className="text-[11px] text-[#766859]">
-              Stored locally in IndexedDB — no account, no cloud.
+              Saved locally in IndexedDB — no account, no cloud.
             </p>
           </div>
           <button
