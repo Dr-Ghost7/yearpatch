@@ -1,0 +1,183 @@
+"use client";
+
+import React from "react";
+import {
+  BookOpen,
+  Clapperboard,
+  Cloud,
+  CloudLightning,
+  CloudRain,
+  Compass,
+  Droplets,
+  Gamepad2,
+  Headphones,
+  Music,
+  Snowflake,
+  Sparkles,
+  Sun,
+  Tv,
+  Wind,
+} from "lucide-react";
+import type { MediaType, WeatherId } from "@/types/journal";
+
+export function WeatherIcon({
+  weather,
+  className = "w-3.5 h-3.5",
+  strokeWidth = 2.1,
+}: {
+  weather: WeatherId;
+  className?: string;
+  strokeWidth?: number;
+}) {
+  switch (weather) {
+    case "sunny":
+      return <Sun className={className} strokeWidth={strokeWidth} />;
+    case "cloudy":
+      return <Cloud className={className} strokeWidth={strokeWidth} />;
+    case "rain":
+      return <CloudRain className={className} strokeWidth={strokeWidth} />;
+    case "storm":
+      return <CloudLightning className={className} strokeWidth={strokeWidth} />;
+    case "cold":
+      return <Snowflake className={className} strokeWidth={strokeWidth} />;
+    case "humid":
+      return <Droplets className={className} strokeWidth={strokeWidth} />;
+  }
+}
+
+export function MediaTypeIcon({
+  type,
+  className = "w-3.5 h-3.5",
+  strokeWidth = 2.1,
+}: {
+  type: MediaType;
+  className?: string;
+  strokeWidth?: number;
+}) {
+  switch (type) {
+    case "movie":
+      return <Clapperboard className={className} strokeWidth={strokeWidth} />;
+    case "series":
+      return <Tv className={className} strokeWidth={strokeWidth} />;
+    case "anime":
+      return <Sparkles className={className} strokeWidth={strokeWidth} />;
+    case "podcast":
+      return <Headphones className={className} strokeWidth={strokeWidth} />;
+    case "book":
+      return <BookOpen className={className} strokeWidth={strokeWidth} />;
+    case "game":
+      return <Gamepad2 className={className} strokeWidth={strokeWidth} />;
+    case "event":
+      return <Music className={className} strokeWidth={strokeWidth} />;
+    case "trip":
+      return <Compass className={className} strokeWidth={strokeWidth} />;
+    case "other":
+      return <Wind className={className} strokeWidth={strokeWidth} />;
+  }
+}
+
+export function BatteryFillIcon({
+  level,
+  className = "w-5 h-3",
+}: {
+  level: 1 | 2 | 3 | 4 | 5;
+  className?: string;
+}) {
+  const fillColors = ["#D97757", "#E49A5A", "#E3BA58", "#8AB17D", "#5E9B76"];
+  const color = fillColors[level - 1];
+  return (
+    <svg viewBox="0 0 28 14" className={className} aria-label={`Energy ${level} of 5`}>
+      <rect
+        x="1"
+        y="2"
+        width="23"
+        height="10"
+        rx="2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <rect x="24.5" y="4.5" width="2.2" height="5" rx="0.8" fill="currentColor" />
+      {Array.from({ length: level }, (_, idx) => (
+        <rect
+          key={idx}
+          x={3 + idx * 4}
+          y={4}
+          width="3"
+          height="6"
+          rx="0.6"
+          fill={color}
+        />
+      ))}
+    </svg>
+  );
+}
+
+export function StickerArtwork({
+  stickerId,
+  color,
+}: {
+  stickerId: string;
+  color: string;
+}) {
+  return (
+    <svg viewBox="0 0 48 48" className="w-11 h-11 drop-shadow-sm">
+      <circle cx="24" cy="24" r="21" fill="#FFFDF7" stroke="#E0D5BE" strokeWidth="1.5" />
+      <circle
+        cx="24"
+        cy="24"
+        r="17"
+        fill={color}
+        fillOpacity="0.22"
+        stroke={color}
+        strokeWidth="1.5"
+        strokeDasharray="3 2"
+      />
+      {stickerId === "sticker-first-day" && (
+        <path
+          d="M24 12 L27 20 L35 21 L29 26 L31 34 L24 30 L17 34 L19 26 L13 21 L21 20 Z"
+          fill={color}
+          stroke="#2F261E"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      )}
+      {stickerId === "sticker-first-week" && (
+        <g stroke="#2F261E" strokeWidth="1.4" fill={color}>
+          <circle cx="17" cy="24" r="3" />
+          <circle cx="24" cy="18" r="3" />
+          <circle cx="31" cy="24" r="3" />
+          <circle cx="24" cy="30" r="3" />
+        </g>
+      )}
+      {stickerId === "sticker-first-month" && (
+        <path
+          d="M27 14 A10 10 0 1 0 34 31 A8 8 0 1 1 27 14 Z"
+          fill={color}
+          stroke="#2F261E"
+          strokeWidth="1.4"
+        />
+      )}
+      {stickerId === "sticker-rainy-cozy" && (
+        <g stroke="#2F261E" strokeWidth="1.4" strokeLinecap="round">
+          <path d="M16 22 H31 V28 A6 6 0 0 1 16 28 Z" fill={color} />
+          <path d="M31 23.5 H34 A2.5 2.5 0 0 1 34 28.5 H31" fill="none" />
+          <path d="M20 15 Q21 17 20 19 M26 14 Q27 16 26 18" fill="none" />
+        </g>
+      )}
+      {stickerId === "sticker-media-buff" && (
+        <g stroke="#2F261E" strokeWidth="1.4">
+          <rect x="14" y="16" width="20" height="16" rx="2" fill={color} />
+          <path d="M21 20 L29 24 L21 28 Z" fill="#FFFDF7" />
+        </g>
+      )}
+      {stickerId === "sticker-rainbow" && (
+        <g fill="none" strokeWidth="2.4" strokeLinecap="round">
+          <path d="M13 29 A11 11 0 0 1 35 29" stroke="#E07A8B" />
+          <path d="M16.5 29 A7.5 7.5 0 0 1 31.5 29" stroke="#F4A261" />
+          <path d="M20 29 A4 4 0 0 1 28 29" stroke="#8AB17D" />
+        </g>
+      )}
+    </svg>
+  );
+}

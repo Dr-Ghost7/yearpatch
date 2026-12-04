@@ -1,0 +1,266 @@
+import {
+  createDefaultSettings,
+  createStarterSampleEntries,
+  DEFAULT_DECORATIONS,
+} from "@/lib/defaults";
+import { isValidDateKey, seedFromDateKey } from "@/lib/dateGrid";
+import type {
+  DateKey,
+  DayEntry,
+  JournalExportPayload,
+  JournalSettings,
+  PlacedDecoration,
+} from "@/types/journal";
+
+const DB_NAME = "yearpatch-journal";
+const DB_VERSION = 1;
+const STORE_KV = "journal_kv";
+const STATE_KEY = "workspace_v1";
+
+export interface PersistedJournalState {
+  settings: JournalSettings;
+  entries: Record<DateKey, DayEntry>;
+  decorations: PlacedDecoration[];
+  initialized: boolean;
+}
+
+function hasIndexedDB(): boolean {
+  return typeof indexedDB !== "undefined";
+}
+
+function openJournalDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_KV)) {
+        db.createObjectStore(STORE_KV);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Failed to open IndexedDB"));
+  });
+}
+
+export async function loadJournalFromIndexedDB(): Promise<PersistedJournalState> {
+  if (!hasIndexedDB()) {
+    return {
+      settings: createDefaultSettings(),
+      entries: createStarterSampleEntries(),
+      decorations: [...DEFAULT_DECORATIONS],
+      initialized: true,
+    };
+  }
+
+  const db = await openJournalDB();
+  try {
+    const saved = await new Promise<PersistedJournalState | undefined>((resolve, reject) => {
+      const tx = db.transaction(STORE_KV, "readonly");
+      const store = tx.objectStore(STORE_KV);
+      const req = store.get(STATE_KEY);
+      req.onsuccess = () => resolve(req.result as PersistedJournalState | undefined);
+      req.onerror = () => reject(req.error ?? new Error("Failed to read IndexedDB"));
+    });
+
+    if (saved && saved.initialized) {
+      return saved;
+    }
+
+    const starter: PersistedJournalState = {
+      settings: createDefaultSettings(),
+      entries: createStarterSampleEntries(),
+      decorations: [...DEFAULT_DECORATIONS],
+      initialized: true,
+    };
+    await saveJournalToIndexedDB(starter);
+    return starter;
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveJournalToIndexedDB(state: PersistedJournalState): Promise<void> {
+  if (!hasIndexedDB()) return;
+  const db = await openJournalDB();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_KV, "readwrite");
+      const store = tx.objectStore(STORE_KV);
+      const req = store.put(state, STATE_KEY);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error ?? new Error("Failed to write IndexedDB"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export function buildExportPayload(state: {
+  settings: JournalSettings;
+  entries: Record<DateKey, DayEntry>;
+  decorations: PlacedDecoration[];
+}): JournalExportPayload {
+  return {
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    settings: state.settings,
+    entries: state.entries,
+    decorations: state.decorations,
+  };
+}
+
+export function serializeJournalExport(state: {
+  settings: JournalSettings;
+  entries: Record<DateKey, DayEntry>;
+  decorations: PlacedDecoration[];
+}): string {
+  return JSON.stringify(buildExportPayload(state), null, 2);
+}
+
+export interface ImportValidationResult {
+  ok: true;
+  payload: JournalExportPayload;
+  warnings: string[];
+}
+
+export interface ImportValidationError {
+  ok: false;
+  error: string;
+}
+
+export function parseAndValidateJournalImport(
+  rawJson: string
+): ImportValidationResult | ImportValidationError {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, error: "File is not valid JSON." };
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    return { ok: false, error: "Backup root must be a JSON object." };
+  }
+
+  const record = parsed as Record<string, unknown>;
+  if (record.schemaVersion !== 1) {
+    return {
+      ok: false,
+      error: `Unsupported backup schemaVersion (${String(record.schemaVersion)}). Expected 1.`,
+    };
+  }
+
+  if (!record.settings || typeof record.settings !== "object") {
+    return { ok: false, error: "Backup is missing settings." };
+  }
+
+  const rawSettings = record.settings as Record<string, unknown>;
+  const defaults = createDefaultSettings();
+  const moods = Array.isArray(rawSettings.moods) && rawSettings.moods.length >= 2
+    ? (rawSettings.moods as JournalSettings["moods"]).slice(0, 6)
+    : defaults.moods;
+
+  const settings: JournalSettings = {
+    title: typeof rawSettings.title === "string" && rawSettings.title.trim()
+      ? rawSettings.title.trim()
+      : defaults.title,
+    ownerName: typeof rawSettings.ownerName === "string" && rawSettings.ownerName.trim()
+      ? rawSettings.ownerName.trim()
+      : defaults.ownerName,
+    activeYear:
+      typeof rawSettings.activeYear === "number" &&
+      rawSettings.activeYear >= 1970 &&
+      rawSettings.activeYear <= 2100
+        ? rawSettings.activeYear
+        : defaults.activeYear,
+    patternAccessibilityMode: Boolean(rawSettings.patternAccessibilityMode),
+    moods,
+    optionalPages:
+      rawSettings.optionalPages && typeof rawSettings.optionalPages === "object"
+        ? {
+            energy: Boolean((rawSettings.optionalPages as Record<string, unknown>).energy ?? true),
+            focus: Boolean((rawSettings.optionalPages as Record<string, unknown>).focus ?? true),
+            media: Boolean((rawSettings.optionalPages as Record<string, unknown>).media ?? true),
+            highlights: Boolean(
+              (rawSettings.optionalPages as Record<string, unknown>).highlights ?? true
+            ),
+          }
+        : defaults.optionalPages,
+    customTrackers: Array.isArray(rawSettings.customTrackers)
+      ? (rawSettings.customTrackers as JournalSettings["customTrackers"]).slice(0, 3)
+      : defaults.customTrackers,
+  };
+
+  if (!record.entries || typeof record.entries !== "object" || Array.isArray(record.entries)) {
+    return { ok: false, error: "Backup is missing valid entries map." };
+  }
+
+  const cleanEntries: Record<DateKey, DayEntry> = {};
+  const warnings: string[] = [];
+
+  for (const [key, val] of Object.entries(record.entries as Record<string, unknown>)) {
+    if (!isValidDateKey(key)) {
+      warnings.push(`Skipped invalid date key "${key}".`);
+      continue;
+    }
+    if (!val || typeof val !== "object") {
+      warnings.push(`Skipped malformed entry for ${key}.`);
+      continue;
+    }
+    const raw = val as Record<string, unknown>;
+    cleanEntries[key] = {
+      date: key,
+      moodId: typeof raw.moodId === "string" ? raw.moodId : undefined,
+      weather: typeof raw.weather === "string" ? (raw.weather as DayEntry["weather"]) : undefined,
+      energy:
+        typeof raw.energy === "number" && raw.energy >= 1 && raw.energy <= 5
+          ? (raw.energy as DayEntry["energy"])
+          : undefined,
+      focus:
+        raw.focus === "done" || raw.focus === "partly" || raw.focus === "rest"
+          ? raw.focus
+          : undefined,
+      focusHours: typeof raw.focusHours === "number" ? raw.focusHours : undefined,
+      media:
+        raw.media && typeof raw.media === "object"
+          ? (raw.media as DayEntry["media"])
+          : undefined,
+      highlightWord: typeof raw.highlightWord === "string" ? raw.highlightWord : undefined,
+      highlightNote: typeof raw.highlightNote === "string" ? raw.highlightNote : undefined,
+      custom:
+        raw.custom && typeof raw.custom === "object"
+          ? (raw.custom as Record<string, string>)
+          : undefined,
+      scribbleSeed:
+        typeof raw.scribbleSeed === "number" ? raw.scribbleSeed : seedFromDateKey(key),
+      updatedAt:
+        typeof raw.updatedAt === "string" ? raw.updatedAt : new Date().toISOString(),
+    };
+  }
+
+  const decorations: PlacedDecoration[] = Array.isArray(record.decorations)
+    ? (record.decorations as PlacedDecoration[]).filter(
+        (d) =>
+          d &&
+          typeof d.id === "string" &&
+          typeof d.pageKey === "string" &&
+          (d.kind === "sticker" || d.kind === "washi") &&
+          typeof d.assetId === "string"
+      )
+    : [];
+
+  return {
+    ok: true,
+    payload: {
+      schemaVersion: 1,
+      exportedAt:
+        typeof record.exportedAt === "string"
+          ? record.exportedAt
+          : new Date().toISOString(),
+      settings,
+      entries: cleanEntries,
+      decorations,
+    },
+    warnings,
+  };
+}

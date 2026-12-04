@@ -1,0 +1,350 @@
+"use client";
+
+import { create } from "zustand";
+import { createDefaultSettings, createStarterSampleEntries, DEFAULT_DECORATIONS } from "@/lib/defaults";
+import { getLocalTodayKey, seedFromDateKey } from "@/lib/dateGrid";
+import {
+  loadJournalFromIndexedDB,
+  parseAndValidateJournalImport,
+  saveJournalToIndexedDB,
+  serializeJournalExport,
+} from "@/lib/storage";
+import type {
+  CustomTrackerConfig,
+  DateKey,
+  DayEntry,
+  JournalSettings,
+  MoodOption,
+  OptionalPagesEnabled,
+  PageId,
+  PlacedDecoration,
+} from "@/types/journal";
+
+interface JournalStoreState {
+  hydrated: boolean;
+  currentPage: PageId;
+  activeMonth: number; // 1..12
+  selectedDate: DateKey | null;
+  activeBrushMoodId: string | null; // null = inspect/tap mode, string = scribble brush active
+  justScribbledDates: Record<DateKey, number>; // timestamp to trigger SVG draw animation
+  settings: JournalSettings;
+  entries: Record<DateKey, DayEntry>;
+  decorations: PlacedDecoration[];
+
+  hydrate: () => Promise<void>;
+  setPage: (page: PageId) => void;
+  setActiveMonth: (month: number) => void;
+  setActiveYear: (year: number) => void;
+  openDaySheet: (dateKey: DateKey | null) => void;
+  setActiveBrushMoodId: (moodId: string | null) => void;
+
+  paintMoodOnDate: (dateKey: DateKey, moodId: string) => void;
+  upsertDayEntry: (dateKey: DateKey, patch: Partial<Omit<DayEntry, "date" | "scribbleSeed">>) => void;
+  clearDayEntry: (dateKey: DateKey) => void;
+
+  updateSettings: (patch: Partial<JournalSettings>) => void;
+  updateMood: (moodId: string, patch: Partial<MoodOption>) => void;
+  addMood: (mood: MoodOption) => void;
+  removeMood: (moodId: string) => void;
+  toggleOptionalPage: (key: keyof OptionalPagesEnabled) => void;
+  updateCustomTracker: (trackerId: string, patch: Partial<CustomTrackerConfig>) => void;
+
+  addDecoration: (decoration: Omit<PlacedDecoration, "id">) => void;
+  moveDecoration: (id: string, x: number, y: number) => void;
+  removeDecoration: (id: string) => void;
+
+  exportBackupJson: () => string;
+  importBackupJson: (raw: string, mode: "replace" | "merge") => { ok: boolean; message: string };
+  resetBlankJournal: () => void;
+  loadSampleJournal: () => void;
+}
+
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+function schedulePersist(state: JournalStoreState) {
+  if (!state.hydrated) return;
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    void saveJournalToIndexedDB({
+      settings: state.settings,
+      entries: state.entries,
+      decorations: state.decorations,
+      initialized: true,
+    });
+  }, 150);
+}
+
+function isEmptyEntry(entry: DayEntry): boolean {
+  return (
+    !entry.moodId &&
+    !entry.weather &&
+    !entry.energy &&
+    !entry.focus &&
+    !entry.media &&
+    !entry.highlightWord &&
+    !entry.highlightNote &&
+    (!entry.custom || Object.keys(entry.custom).length === 0)
+  );
+}
+
+const initialToday = getLocalTodayKey();
+const initialMonth = Number(initialToday.slice(5, 7)) || 1;
+
+export const useJournalStore = create<JournalStoreState>((set, get) => ({
+  hydrated: false,
+  currentPage: "cover",
+  activeMonth: initialMonth,
+  selectedDate: null,
+  activeBrushMoodId: null,
+  justScribbledDates: {},
+  settings: createDefaultSettings(),
+  entries: {},
+  decorations: [],
+
+  hydrate: async () => {
+    if (get().hydrated) return;
+    const loaded = await loadJournalFromIndexedDB();
+    set({
+      hydrated: true,
+      settings: loaded.settings,
+      entries: loaded.entries,
+      decorations: loaded.decorations,
+    });
+  },
+
+  setPage: (page) => set({ currentPage: page }),
+  setActiveMonth: (month) => set({ activeMonth: Math.min(12, Math.max(1, month)) }),
+  setActiveYear: (year) => {
+    set((s) => ({
+      settings: { ...s.settings, activeYear: year },
+    }));
+    schedulePersist(get());
+  },
+
+  openDaySheet: (dateKey) => set({ selectedDate: dateKey }),
+  setActiveBrushMoodId: (moodId) => set({ activeBrushMoodId: moodId }),
+
+  paintMoodOnDate: (dateKey, moodId) => {
+    set((s) => {
+      const existing = s.entries[dateKey];
+      const nextEntry: DayEntry = {
+        ...(existing ?? {
+          date: dateKey,
+          scribbleSeed: seedFromDateKey(dateKey),
+          updatedAt: new Date().toISOString(),
+        }),
+        moodId,
+        updatedAt: new Date().toISOString(),
+      };
+      return {
+        entries: { ...s.entries, [dateKey]: nextEntry },
+        justScribbledDates: { ...s.justScribbledDates, [dateKey]: Date.now() },
+      };
+    });
+    schedulePersist(get());
+  },
+
+  upsertDayEntry: (dateKey, patch) => {
+    set((s) => {
+      const existing = s.entries[dateKey];
+      const merged: DayEntry = {
+        ...(existing ?? {
+          date: dateKey,
+          scribbleSeed: seedFromDateKey(dateKey),
+          updatedAt: new Date().toISOString(),
+        }),
+        ...patch,
+        date: dateKey,
+        updatedAt: new Date().toISOString(),
+      };
+      const nextEntries = { ...s.entries };
+      if (isEmptyEntry(merged)) {
+        delete nextEntries[dateKey];
+      } else {
+        nextEntries[dateKey] = merged;
+      }
+      const nextJustScribbled =
+        patch.moodId && patch.moodId !== existing?.moodId
+          ? { ...s.justScribbledDates, [dateKey]: Date.now() }
+          : s.justScribbledDates;
+
+      return {
+        entries: nextEntries,
+        justScribbledDates: nextJustScribbled,
+      };
+    });
+    schedulePersist(get());
+  },
+
+  clearDayEntry: (dateKey) => {
+    set((s) => {
+      const next = { ...s.entries };
+      delete next[dateKey];
+      return { entries: next };
+    });
+    schedulePersist(get());
+  },
+
+  updateSettings: (patch) => {
+    set((s) => ({
+      settings: { ...s.settings, ...patch },
+    }));
+    schedulePersist(get());
+  },
+
+  updateMood: (moodId, patch) => {
+    set((s) => ({
+      settings: {
+        ...s.settings,
+        moods: s.settings.moods.map((m) => (m.id === moodId ? { ...m, ...patch } : m)),
+      },
+    }));
+    schedulePersist(get());
+  },
+
+  addMood: (mood) => {
+    set((s) => {
+      if (s.settings.moods.length >= 6) return s;
+      return {
+        settings: {
+          ...s.settings,
+          moods: [...s.settings.moods, mood],
+        },
+      };
+    });
+    schedulePersist(get());
+  },
+
+  removeMood: (moodId) => {
+    set((s) => {
+      if (s.settings.moods.length <= 2) return s;
+      return {
+        settings: {
+          ...s.settings,
+          moods: s.settings.moods.filter((m) => m.id !== moodId),
+        },
+        activeBrushMoodId: s.activeBrushMoodId === moodId ? null : s.activeBrushMoodId,
+      };
+    });
+    schedulePersist(get());
+  },
+
+  toggleOptionalPage: (key) => {
+    set((s) => ({
+      settings: {
+        ...s.settings,
+        optionalPages: {
+          ...s.settings.optionalPages,
+          [key]: !s.settings.optionalPages[key],
+        },
+      },
+    }));
+    schedulePersist(get());
+  },
+
+  updateCustomTracker: (trackerId, patch) => {
+    set((s) => ({
+      settings: {
+        ...s.settings,
+        customTrackers: s.settings.customTrackers.map((t) =>
+          t.id === trackerId ? { ...t, ...patch } : t
+        ),
+      },
+    }));
+    schedulePersist(get());
+  },
+
+  addDecoration: (decoration) => {
+    const id = `dec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    set((s) => ({
+      decorations: [...s.decorations, { ...decoration, id }],
+    }));
+    schedulePersist(get());
+  },
+
+  moveDecoration: (id, x, y) => {
+    set((s) => ({
+      decorations: s.decorations.map((d) =>
+        d.id === id
+          ? {
+              ...d,
+              x: Math.min(92, Math.max(8, x)),
+              y: Math.min(92, Math.max(8, y)),
+            }
+          : d
+      ),
+    }));
+    schedulePersist(get());
+  },
+
+  removeDecoration: (id) => {
+    set((s) => ({
+      decorations: s.decorations.filter((d) => d.id !== id),
+    }));
+    schedulePersist(get());
+  },
+
+  exportBackupJson: () => {
+    const { settings, entries, decorations } = get();
+    return serializeJournalExport({ settings, entries, decorations });
+  },
+
+  importBackupJson: (raw, mode) => {
+    const result = parseAndValidateJournalImport(raw);
+    if (!result.ok) {
+      return { ok: false, message: result.error };
+    }
+    set((s) => {
+      if (mode === "replace") {
+        return {
+          settings: result.payload.settings,
+          entries: result.payload.entries,
+          decorations: result.payload.decorations,
+        };
+      }
+      return {
+        settings: result.payload.settings,
+        entries: { ...s.entries, ...result.payload.entries },
+        decorations: [
+          ...s.decorations,
+          ...result.payload.decorations.filter(
+            (incoming) => !s.decorations.some((d) => d.id === incoming.id)
+          ),
+        ],
+      };
+    });
+    schedulePersist(get());
+    const count = Object.keys(result.payload.entries).length;
+    const warnSuffix =
+      result.warnings.length > 0 ? ` (${result.warnings.length} skipped)` : "";
+    return {
+      ok: true,
+      message: `Imported ${count} journal days${warnSuffix}.`,
+    };
+  },
+
+  resetBlankJournal: () => {
+    set((s) => ({
+      entries: {},
+      decorations: [],
+      selectedDate: null,
+      activeBrushMoodId: null,
+      settings: {
+        ...createDefaultSettings(s.settings.activeYear),
+      },
+    }));
+    schedulePersist(get());
+  },
+
+  loadSampleJournal: () => {
+    set((s) => ({
+      entries: createStarterSampleEntries(
+        getLocalTodayKey().startsWith(String(s.settings.activeYear))
+          ? getLocalTodayKey()
+          : `${s.settings.activeYear}-12-04`
+      ),
+      decorations: [...DEFAULT_DECORATIONS],
+    }));
+    schedulePersist(get());
+  },
+}));

@@ -1,0 +1,348 @@
+"use client";
+
+import React, { useRef, useState } from "react";
+import { Download, Eye, RotateCcw, Sparkles, Upload, X } from "lucide-react";
+import { PATTERN_OPTIONS } from "@/lib/defaults";
+import { useJournalStore } from "@/store/useJournalStore";
+import type { OptionalPagesEnabled, PatternId } from "@/types/journal";
+
+export function JournalSettingsSheet({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const settings = useJournalStore((s) => s.settings);
+  const updateSettings = useJournalStore((s) => s.updateSettings);
+  const updateMood = useJournalStore((s) => s.updateMood);
+  const toggleOptionalPage = useJournalStore((s) => s.toggleOptionalPage);
+  const updateCustomTracker = useJournalStore((s) => s.updateCustomTracker);
+  const exportBackupJson = useJournalStore((s) => s.exportBackupJson);
+  const importBackupJson = useJournalStore((s) => s.importBackupJson);
+  const resetBlankJournal = useJournalStore((s) => s.resetBlankJournal);
+  const loadSampleJournal = useJournalStore((s) => s.loadSampleJournal);
+
+  const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  if (!open) return null;
+
+  const handleDownloadBackup = () => {
+    const json = exportBackupJson();
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `yearpatch-${settings.activeYear}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusMessage("Backup JSON downloaded.");
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const res = importBackupJson(text, importMode);
+    setStatusMessage(res.message);
+    e.target.value = "";
+  };
+
+  const optionalLabels: { key: keyof OptionalPagesEnabled; label: string }[] = [
+    { key: "energy", label: "Energy Battery (1–5)" },
+    { key: "focus", label: "Focus / Study" },
+    { key: "media", label: "Media & Outings" },
+    { key: "highlights", label: "One-Line Highlights" },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F1811]/45 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[440px] max-h-[88dvh] overflow-y-auto rounded-t-3xl border-t-2 border-x border-[#CBBBA0] bg-[#FAF5EA] paper-surface p-4 pb-8 shadow-2xl space-y-5"
+      >
+        <div className="flex items-center justify-between border-b border-[#E4D9C3] pb-3">
+          <div>
+            <h3 className="font-hand text-3xl font-bold text-[#2F261E] leading-none">
+              Journal Desk &amp; Backup
+            </h3>
+            <p className="text-[11px] text-[#766859]">
+              Stored locally in IndexedDB — no account, no cloud.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close settings"
+            className="w-8 h-8 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Cover Details */}
+        <section className="space-y-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A4C3E]">
+            Cover &amp; Year
+          </h4>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="text"
+              value={settings.title}
+              onChange={(e) => updateSettings({ title: e.target.value })}
+              placeholder="Journal Title"
+              className="rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] px-3 py-2 text-xs font-semibold"
+            />
+            <input
+              type="text"
+              value={settings.ownerName}
+              onChange={(e) => updateSettings({ ownerName: e.target.value })}
+              placeholder="Your Name"
+              className="rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] px-3 py-2 text-xs font-semibold"
+            />
+          </div>
+        </section>
+
+        {/* Empathy Lens Pattern Mode */}
+        <section className="rounded-xl border border-[#D8CBB4] bg-[#FFFDF7]/90 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Eye className="w-4 h-4 text-[#6C8EAD]" />
+              <div>
+                <p className="text-xs font-bold text-[#2F261E]">
+                  Color-Blind Pattern Overlay
+                </p>
+                <p className="text-[10px] text-[#766859]">
+                  Adds distinct dots, stripes, waves &amp; hatching over colors.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({
+                  patternAccessibilityMode: !settings.patternAccessibilityMode,
+                })
+              }
+              className={[
+                "rounded-full px-3 py-1 text-xs font-bold transition",
+                settings.patternAccessibilityMode
+                  ? "bg-[#2F261E] text-[#FAF5EA]"
+                  : "bg-[#EFE6D5] text-[#5A4C3E]",
+              ].join(" ")}
+            >
+              {settings.patternAccessibilityMode ? "On" : "Off"}
+            </button>
+          </div>
+
+          <div className="space-y-1.5 pt-1">
+            {settings.moods.map((mood) => (
+              <div key={mood.id} className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={mood.color}
+                  onChange={(e) => updateMood(mood.id, { color: e.target.value })}
+                  aria-label={`Color for ${mood.label}`}
+                  className="w-7 h-7 rounded cursor-pointer border border-[#D8CBB4] bg-transparent"
+                />
+                <input
+                  type="text"
+                  value={mood.label}
+                  onChange={(e) => updateMood(mood.id, { label: e.target.value })}
+                  className="flex-1 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2 py-1 text-xs font-semibold"
+                />
+                <select
+                  value={mood.pattern}
+                  onChange={(e) =>
+                    updateMood(mood.id, { pattern: e.target.value as PatternId })
+                  }
+                  className="rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2 py-1 text-[11px] font-medium"
+                >
+                  {PATTERN_OPTIONS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Turn Pages On/Off */}
+        <section className="space-y-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A4C3E]">
+            Optional Pages (Mood &amp; Weather stay on)
+          </h4>
+          <div className="grid grid-cols-2 gap-1.5">
+            {optionalLabels.map(({ key, label }) => {
+              const on = settings.optionalPages[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => toggleOptionalPage(key)}
+                  className={[
+                    "rounded-xl border px-3 py-2 text-left text-xs font-semibold transition",
+                    on
+                      ? "border-[#2F261E] bg-[#FFFDF7] text-[#2F261E]"
+                      : "border-dashed border-[#D8CBB4] bg-[#F4EDE0]/60 text-[#8A7865]",
+                  ].join(" ")}
+                >
+                  {on ? "✓ " : "○ "}
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Custom Trackers (up to 3) */}
+        <section className="space-y-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A4C3E]">
+            Custom Pages (Up to 3)
+          </h4>
+          <div className="space-y-2">
+            {settings.customTrackers.map((tracker) => (
+              <div
+                key={tracker.id}
+                className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7] p-2.5 space-y-2"
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={tracker.name}
+                    onChange={(e) =>
+                      updateCustomTracker(tracker.id, { name: e.target.value })
+                    }
+                    className="flex-1 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2 py-1 text-xs font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCustomTracker(tracker.id, { enabled: !tracker.enabled })
+                    }
+                    className={[
+                      "rounded-full px-3 py-1 text-[11px] font-bold transition",
+                      tracker.enabled
+                        ? "bg-[#8AB17D] text-[#1F2A1A]"
+                        : "bg-[#EFE6D5] text-[#766859]",
+                    ].join(" ")}
+                  >
+                    {tracker.enabled ? "Enabled" : "Off"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {tracker.options.map((opt, idx) => (
+                    <input
+                      key={opt.id}
+                      type="text"
+                      value={opt.label}
+                      onChange={(e) => {
+                        const nextOpts = tracker.options.map((o, i) =>
+                          i === idx ? { ...o, label: e.target.value } : o
+                        );
+                        updateCustomTracker(tracker.id, { options: nextOpts });
+                      }}
+                      className="w-[104px] rounded-md border border-[#E4D9C3] bg-[#FAF5EA] px-2 py-1 text-[11px]"
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* JSON Export / Import */}
+        <section className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7] p-3 space-y-2.5">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A4C3E]">
+            JSON Backup &amp; Restore
+          </h4>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadBackup}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2F261E] px-3 py-2 text-xs font-bold text-[#FAF5EA]"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#CBBBA0] bg-[#FAF5EA] px-3 py-2 text-xs font-bold text-[#2F261E]"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Import JSON
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImportFile}
+              className="hidden"
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] text-[#766859]">
+            <span>Import mode:</span>
+            <div className="flex gap-1">
+              {(["merge", "replace"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setImportMode(m)}
+                  className={[
+                    "rounded-md px-2 py-0.5 font-semibold capitalize",
+                    importMode === m
+                      ? "bg-[#2F261E] text-[#FAF5EA]"
+                      : "bg-[#EFE6D5] text-[#5A4C3E]",
+                  ].join(" ")}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {statusMessage && (
+            <p className="rounded-lg bg-[#DCECE5] px-2.5 py-1.5 text-[11px] font-semibold text-[#23493E]">
+              {statusMessage}
+            </p>
+          )}
+        </section>
+
+        {/* Sample / Reset */}
+        <section className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              loadSampleJournal();
+              setStatusMessage("Loaded gentle sample entries.");
+            }}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] py-2 text-xs font-semibold text-[#5A4C3E]"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#F4A261]" />
+            Load Sample
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              resetBlankJournal();
+              setStatusMessage("Cleared to a blank journal.");
+            }}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E4C2C2] bg-[#FFF7F7] py-2 text-xs font-semibold text-[#9E4F4F]"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Blank Journal
+          </button>
+        </section>
+      </div>
+    </div>
+  );
+}

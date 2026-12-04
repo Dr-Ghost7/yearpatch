@@ -1,0 +1,122 @@
+export type DateKey = string; // Always "YYYY-MM-DD"
+
+export type PatternId =
+  | "solid"
+  | "dots"
+  | "diagonal"
+  | "crosshatch"
+  | "waves"
+  | "grid";
+
+export interface MoodOption {
+  id: string;
+  label: string;
+  color: string;
+  pattern: PatternId;
+}
+
+export type WeatherId =
+  | "sunny"
+  | "cloudy"
+  | "rain"
+  | "storm"
+  | "cold"
+  | "humid";
+
+export type EnergyLevel = 1 | 2 | 3 | 4 | 5;
+
+export type FocusStatus = "done" | "partly" | "rest";
+
+export type MediaType =
+  | "movie"
+  | "series"
+  | "anime"
+  | "podcast"
+  | "book"
+  | "game"
+  | "event"
+  | "trip"
+  | "other";
+
+export interface MediaEntry {
+  type: MediaType;
+  title: string;
+  rating?: 1 | 2 | 3 | 4 | 5;
+}
+
+export interface CustomTrackerOption {
+  id: string;
+  label: string;
+  color: string;
+  symbol: string;
+}
+
+export interface CustomTrackerConfig {
+  id: string;
+  name: string;
+  enabled: boolean;
+  options: CustomTrackerOption[]; // 3 to 5 options
+}
+
+export interface DayEntry {
+  date: DateKey;
+  moodId?: string;
+  weather?: WeatherId;
+  energy?: EnergyLevel;
+  focus?: FocusStatus;
+  focusHours?: number;
+  media?: MediaEntry;
+  highlightWord?: string;
+  highlightNote?: string;
+  custom?: Record<string, string>; // customTrackerId -> optionId
+  scribbleSeed: number;
+  updatedAt: string;
+}
+
+export type PageId =
+  | "cover"
+  | "year"
+  | "month"
+  | "weather"
+  | "media"
+  | "highlights"
+  | "energy"
+  | "focus"
+  | "custom-1"
+  | "custom-2"
+  | "custom-3";
+
+export interface OptionalPagesEnabled {
+  energy: boolean;
+  focus: boolean;
+  media: boolean;
+  highlights: boolean;
+}
+
+export interface PlacedDecoration {
+  id: string;
+  pageKey: string; // e.g. "cover", "month-2026-12", "highlights"
+  kind: "sticker" | "washi";
+  assetId: string;
+  x: number; // percentage 0..100
+  y: number; // percentage 0..100
+  rotation: number; // degrees
+}
+
+export interface JournalSettings {
+  title: string;
+  ownerName: string;
+  activeYear: number;
+  patternAccessibilityMode: boolean;
+  moods: MoodOption[]; // 5-6 items
+  optionalPages: OptionalPagesEnabled;
+  customTrackers: CustomTrackerConfig[]; // up to 3
+}
+
+export interface JournalExportPayload {
+  schemaVersion: 1;
+  exportedAt: string;
+  settings: JournalSettings;
+  entries: Record<DateKey, DayEntry>;
+  decorations: PlacedDecoration[];
+}
