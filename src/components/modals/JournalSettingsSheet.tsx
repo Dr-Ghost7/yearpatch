@@ -108,7 +108,7 @@ export function JournalSettingsSheet({
           </div>
         </section>
 
-        {/* Empathy Lens Pattern Mode */}
+        {/* Pattern Accessibility Mode */}
         <section className="rounded-xl border border-[#D8CBB4] bg-[#FFFDF7]/90 p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
