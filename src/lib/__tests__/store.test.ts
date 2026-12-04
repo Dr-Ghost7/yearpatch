@@ -1,0 +1,34 @@
+import "fake-indexeddb/auto";
+import { describe, expect, it } from "vitest";
+import { useJournalStore } from "@/store/useJournalStore";
+
+describe("useJournalStore hand-painting and erasing", () => {
+  it("appends freehand strokes and erases them cleanly", () => {
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+
+    store.appendHandStroke("2026-07-04", "cozy", [
+      [5, 8],
+      [14, 18],
+      [28, 24],
+    ]);
+
+    let entry = useJournalStore.getState().entries["2026-07-04"];
+    expect(entry?.moodId).toBe("cozy");
+    expect(entry?.strokes).toHaveLength(1);
+    expect(entry?.strokes?.[0]?.points).toHaveLength(3);
+
+    // Keep weather when erasing only mood/strokes
+    store.upsertDayEntry("2026-07-04", { weather: "sunny" });
+    store.eraseMoodOnDate("2026-07-04");
+
+    entry = useJournalStore.getState().entries["2026-07-04"];
+    expect(entry?.moodId).toBeUndefined();
+    expect(entry?.strokes).toBeUndefined();
+    expect(entry?.weather).toBe("sunny");
+
+    // Erase removes entry completely if no other fields exist
+    store.upsertDayEntry("2026-07-04", { weather: undefined });
+    expect(useJournalStore.getState().entries["2026-07-04"]).toBeUndefined();
+  });
+});

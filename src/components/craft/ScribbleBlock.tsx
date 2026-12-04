@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import { MediaTypeIcon, WeatherIcon } from "@/components/craft/CraftIcons";
-import type { DayEntry, MoodOption, PatternId } from "@/types/journal";
+import type { DayEntry, HandStroke, MoodOption, PatternId } from "@/types/journal";
 
 function buildScribblePath(seed: number): string {
   const j = (offset: number) =>
@@ -20,6 +20,17 @@ function buildScribblePath(seed: number): string {
 
   return points
     .map(([x, y], index) => `${index === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join(" ");
+}
+
+function pointsToSvgPath(points: [number, number][]): string {
+  if (points.length === 0) return "";
+  if (points.length === 1) {
+    const [x, y] = points[0];
+    return `M ${x} ${y} L ${(x + 0.1).toFixed(1)} ${(y + 0.1).toFixed(1)}`;
+  }
+  return points
+    .map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`)
     .join(" ");
 }
 
@@ -90,6 +101,8 @@ interface ScribbleBlockProps {
   dateKey: string;
   entry?: DayEntry;
   mood?: MoodOption;
+  moodMap?: Map<string, MoodOption>;
+  liveStroke?: HandStroke;
   patternMode: boolean;
   isToday?: boolean;
   justScribbledTimestamp?: number;
@@ -105,6 +118,8 @@ export function ScribbleBlock({
   dateKey,
   entry,
   mood,
+  moodMap,
+  liveStroke,
   patternMode,
   isToday = false,
   justScribbledTimestamp,
@@ -120,7 +135,14 @@ export function ScribbleBlock({
   const scribblePath = useMemo(() => buildScribblePath(seed), [seed]);
   const patternUid = `pat-${dateKey}-${size}`;
 
-  const hasMood = Boolean(mood);
+  const savedStrokes = entry?.strokes ?? [];
+  const allStrokes = liveStroke ? [...savedStrokes, liveStroke] : savedStrokes;
+  const hasHandStrokes = allStrokes.length > 0;
+  const effectiveMood =
+    mood ??
+    (liveStroke && moodMap ? moodMap.get(liveStroke.moodId) : undefined);
+
+  const hasPaint = hasHandStrokes || Boolean(effectiveMood);
   const weather = showWeatherLayer ? entry?.weather : undefined;
   const media = showMediaLayer ? entry?.media : undefined;
   const hasDot = Boolean(
@@ -133,47 +155,72 @@ export function ScribbleBlock({
       type="button"
       data-date-key={dateKey}
       onClick={onClick}
-      aria-label={`${dateKey}${mood ? `, ${mood.label}` : ""}${weather ? `, ${weather}` : ""}`}
+      aria-label={`${dateKey}${effectiveMood ? `, ${effectiveMood.label}` : ""}${weather ? `, ${weather}` : ""}`}
       className={[
-        "group relative w-full h-full rounded-[3px] border transition-transform active:scale-95 select-none overflow-hidden",
-        hasMood
-          ? "border-[#5D4C3B]/40"
-          : "border-[#CBBFA8]/70 bg-[#FFFDF8]/75 hover:border-[#8D7B68]",
+        "group relative w-full h-full rounded-[3px] border transition-transform select-none overflow-hidden",
+        hasPaint
+          ? "border-[#5D4C3B]/45"
+          : "border-[#CBBFA8]/75 bg-[#FFFDF8]/80 hover:border-[#8D7B68]",
         isToday ? "ring-[1.5px] ring-[#C85A32] ring-offset-1 ring-offset-[#FAF5EA]" : "",
       ].join(" ")}
     >
-      {/* Scribbled Marker Fill SVG */}
-      {mood && (
+      {/* Hand-Painted Freehand Strokes OR Scribble Fill */}
+      {hasPaint && (
         <svg
           viewBox="0 0 36 36"
           preserveAspectRatio="none"
           className="absolute inset-0 w-full h-full pointer-events-none"
         >
-          <rect
-            x="1.5"
-            y="1.5"
-            width="33"
-            height="33"
-            rx="4"
-            fill={mood.color}
-            fillOpacity="0.32"
-          />
-          <path
-            key={justScribbledTimestamp ?? "static"}
-            d={scribblePath}
-            fill="none"
-            stroke={mood.color}
-            strokeWidth="8.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeOpacity="0.92"
-            className={justScribbledTimestamp ? "animate-scribble" : ""}
-          />
-          {patternMode && <PatternOverlay pattern={mood.pattern} uniqueId={patternUid} />}
+          {hasHandStrokes ? (
+            allStrokes.map((st, idx) => {
+              const strokeColor =
+                moodMap?.get(st.moodId)?.color ?? effectiveMood?.color ?? "#F4A261";
+              return (
+                <path
+                  key={idx}
+                  d={pointsToSvgPath(st.points)}
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth="8.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeOpacity="0.88"
+                />
+              );
+            })
+          ) : (
+            effectiveMood && (
+              <>
+                <rect
+                  x="1.5"
+                  y="1.5"
+                  width="33"
+                  height="33"
+                  rx="4"
+                  fill={effectiveMood.color}
+                  fillOpacity="0.32"
+                />
+                <path
+                  key={justScribbledTimestamp ?? "static"}
+                  d={scribblePath}
+                  fill="none"
+                  stroke={effectiveMood.color}
+                  strokeWidth="8.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeOpacity="0.92"
+                  className={justScribbledTimestamp ? "animate-scribble" : ""}
+                />
+              </>
+            )
+          )}
+          {patternMode && effectiveMood && (
+            <PatternOverlay pattern={effectiveMood.pattern} uniqueId={patternUid} />
+          )}
         </svg>
       )}
 
-      {/* Compact Year Grid cell: keep uncluttered (only subtle weather mark or dot) */}
+      {/* Compact Year Grid cell */}
       {size === "compact" ? (
         <>
           {weather && (
@@ -186,13 +233,13 @@ export function ScribbleBlock({
           )}
         </>
       ) : (
-        /* Month spread cell: clean 4-corner layout with zero text-over-icon overlap */
+        /* Month spread cell */
         <>
           {dayNumberLabel !== undefined && (
             <span
               className={[
                 "absolute top-0.5 left-1 text-[10px] leading-none font-bold pointer-events-none z-10",
-                hasMood
+                hasPaint
                   ? "text-[#241C14]/90 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]"
                   : "text-[#7A6B5D]",
               ].join(" ")}

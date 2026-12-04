@@ -58,9 +58,15 @@ export interface CustomTrackerConfig {
   options: CustomTrackerOption[]; // 3 to 5 options
 }
 
+export interface HandStroke {
+  moodId: string;
+  points: [number, number][]; // Normalized 0..36 coordinates inside a day square
+}
+
 export interface DayEntry {
   date: DateKey;
   moodId?: string;
+  strokes?: HandStroke[];
   weather?: WeatherId;
   energy?: EnergyLevel;
   focus?: FocusStatus;

@@ -39,6 +39,8 @@ interface JournalStoreState {
   setActiveBrushMoodId: (moodId: string | null) => void;
 
   paintMoodOnDate: (dateKey: DateKey, moodId: string) => void;
+  appendHandStroke: (dateKey: DateKey, moodId: string, points: [number, number][]) => void;
+  eraseMoodOnDate: (dateKey: DateKey) => void;
   upsertDayEntry: (dateKey: DateKey, patch: Partial<Omit<DayEntry, "date" | "scribbleSeed">>) => void;
   clearDayEntry: (dateKey: DateKey) => void;
 
@@ -77,6 +79,7 @@ function schedulePersist(state: JournalStoreState) {
 function isEmptyEntry(entry: DayEntry): boolean {
   return (
     !entry.moodId &&
+    (!entry.strokes || entry.strokes.length === 0) &&
     !entry.weather &&
     !entry.energy &&
     !entry.focus &&
@@ -92,10 +95,10 @@ const initialMonth = Number(initialToday.slice(5, 7)) || 1;
 
 export const useJournalStore = create<JournalStoreState>((set, get) => ({
   hydrated: false,
-  currentPage: "cover",
+  currentPage: "year",
   activeMonth: initialMonth,
   selectedDate: null,
-  activeBrushMoodId: null,
+  activeBrushMoodId: "radiant",
   justScribbledDates: {},
   settings: createDefaultSettings(),
   entries: {},
@@ -138,6 +141,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
           updatedAt: new Date().toISOString(),
         }),
         moodId,
+        strokes: undefined,
         updatedAt: new Date().toISOString(),
       };
       return {
@@ -148,9 +152,55 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
     schedulePersist(get());
   },
 
+  appendHandStroke: (dateKey, moodId, points) => {
+    if (points.length === 0) return;
+    set((s) => {
+      const existing = s.entries[dateKey];
+      const prevStrokes = existing?.strokes ?? [];
+      // Keep stroke count bounded per square so storage stays crisp and fast
+      const nextStrokes = [...prevStrokes.slice(-29), { moodId, points }];
+      const nextEntry: DayEntry = {
+        ...(existing ?? {
+          date: dateKey,
+          scribbleSeed: seedFromDateKey(dateKey),
+          updatedAt: new Date().toISOString(),
+        }),
+        moodId,
+        strokes: nextStrokes,
+        updatedAt: new Date().toISOString(),
+      };
+      return {
+        entries: { ...s.entries, [dateKey]: nextEntry },
+      };
+    });
+    schedulePersist(get());
+  },
+
+  eraseMoodOnDate: (dateKey) => {
+    set((s) => {
+      const existing = s.entries[dateKey];
+      if (!existing) return s;
+      const cleared: DayEntry = {
+        ...existing,
+        moodId: undefined,
+        strokes: undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      const nextEntries = { ...s.entries };
+      if (isEmptyEntry(cleared)) {
+        delete nextEntries[dateKey];
+      } else {
+        nextEntries[dateKey] = cleared;
+      }
+      return { entries: nextEntries };
+    });
+    schedulePersist(get());
+  },
+
   upsertDayEntry: (dateKey, patch) => {
     set((s) => {
       const existing = s.entries[dateKey];
+      const hasMoodChange = "moodId" in patch && patch.moodId !== existing?.moodId;
       const merged: DayEntry = {
         ...(existing ?? {
           date: dateKey,
@@ -158,6 +208,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
           updatedAt: new Date().toISOString(),
         }),
         ...patch,
+        strokes: hasMoodChange && !("strokes" in patch) ? undefined : (patch.strokes ?? existing?.strokes),
         date: dateKey,
         updatedAt: new Date().toISOString(),
       };

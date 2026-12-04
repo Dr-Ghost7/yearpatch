@@ -234,9 +234,34 @@ export function parseAndValidateJournalImport(
       continue;
     }
     const raw = val as Record<string, unknown>;
+    const rawStrokes = Array.isArray(raw.strokes)
+      ? (raw.strokes as unknown[])
+          .filter(
+            (st): st is { moodId: string; points: [number, number][] } =>
+              Boolean(st) &&
+              typeof st === "object" &&
+              typeof (st as { moodId?: unknown }).moodId === "string" &&
+              Array.isArray((st as { points?: unknown }).points)
+          )
+          .map((st) => ({
+            moodId: st.moodId,
+            points: st.points
+              .filter(
+                (p): p is [number, number] =>
+                  Array.isArray(p) &&
+                  p.length === 2 &&
+                  typeof p[0] === "number" &&
+                  typeof p[1] === "number"
+              )
+              .slice(0, 120),
+          }))
+          .filter((st) => st.points.length > 0)
+      : undefined;
+
     cleanEntries[key] = {
       date: key,
       moodId: typeof raw.moodId === "string" ? raw.moodId : undefined,
+      strokes: rawStrokes && rawStrokes.length > 0 ? rawStrokes : undefined,
       weather: typeof raw.weather === "string" ? (raw.weather as DayEntry["weather"]) : undefined,
       energy:
         typeof raw.energy === "number" && raw.energy >= 1 && raw.energy <= 5

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
-import { Hand, Paintbrush } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { MoodBrushPalette } from "@/components/craft/MoodBrushPalette";
 import { ScribbleBlock } from "@/components/craft/ScribbleBlock";
+import { useHandPainter } from "@/components/craft/useHandPainter";
 import {
   buildYearGridMatrix,
   getLocalTodayKey,
@@ -14,15 +15,12 @@ export function YearGridPage() {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
   const activeBrushMoodId = useJournalStore((s) => s.activeBrushMoodId);
-  const setActiveBrushMoodId = useJournalStore((s) => s.setActiveBrushMoodId);
-  const paintMoodOnDate = useJournalStore((s) => s.paintMoodOnDate);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
   const justScribbledDates = useJournalStore((s) => s.justScribbledDates);
 
-  const [showWeatherLayer, setShowWeatherLayer] = useState(true);
+  const [showWeatherLayer, setShowWeatherLayer] = useState(false);
 
-  const isDraggingRef = useRef(false);
-  const paintedStrokeRef = useRef<Set<string>>(new Set());
+  const { liveStroke, bindPointerHandlers } = useHandPainter(activeBrushMoodId);
 
   const todayKey = getLocalTodayKey();
   const matrix = useMemo(
@@ -35,44 +33,14 @@ export function YearGridPage() {
     [settings.moods]
   );
 
-  const paintFromPoint = (clientX: number, clientY: number) => {
-    if (!activeBrushMoodId) return;
-    const el = document.elementFromPoint(clientX, clientY);
-    const cell = el?.closest("[data-date-key]") as HTMLElement | null;
-    const dateKey = cell?.dataset.dateKey;
-    if (!dateKey || paintedStrokeRef.current.has(dateKey)) return;
-    paintedStrokeRef.current.add(dateKey);
-    paintMoodOnDate(dateKey, activeBrushMoodId);
-  };
-
-  const handleGridPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!activeBrushMoodId) return;
-    isDraggingRef.current = true;
-    paintedStrokeRef.current.clear();
-    paintFromPoint(e.clientX, e.clientY);
-  };
-
-  const handleGridPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!activeBrushMoodId || !isDraggingRef.current) return;
-    paintFromPoint(e.clientX, e.clientY);
-  };
-
-  const stopDragging = () => {
-    isDraggingRef.current = false;
-    paintedStrokeRef.current.clear();
-  };
-
   return (
-    <div className="p-2.5 pb-4 space-y-2">
-      {/* Compact Header */}
+    <div className="p-2.5 pb-3 space-y-2">
+      {/* Simple Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
-            {settings.activeYear} Grid
+            {settings.activeYear} in Pixels
           </h2>
-          <span className="text-[11px] text-[#766859]">
-            {activeBrushMoodId ? "Drag across days to paint" : "Tap a day to edit"}
-          </span>
         </div>
 
         <button
@@ -85,74 +53,16 @@ export function YearGridPage() {
               : "border-[#D8CBB4] text-[#8A7865]",
           ].join(" ")}
         >
-          Weather {showWeatherLayer ? "On" : "Off"}
+          Sky {showWeatherLayer ? "On" : "Off"}
         </button>
       </div>
 
-      {/* Wrapped Mood Color Key + Mode Picker (never clips offscreen) */}
-      <div className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7] p-2 space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#6B5B4B]">
-            {activeBrushMoodId ? (
-              <>
-                <Paintbrush className="w-3 h-3 text-[#C85A32]" />
-                Painting: {moodById.get(activeBrushMoodId)?.label}
-              </>
-            ) : (
-              <>
-                <Hand className="w-3 h-3 text-[#5A4C3E]" />
-                Mood Key — pick a color to paint, or Tap Day
-              </>
-            )}
-          </span>
+      {/* Color Key & Marker Picker */}
+      <MoodBrushPalette />
 
-          <button
-            type="button"
-            onClick={() => setActiveBrushMoodId(null)}
-            className={[
-              "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold transition",
-              activeBrushMoodId === null
-                ? "border-[#2F261E] bg-[#2F261E] text-[#FAF5EA]"
-                : "border-[#D8CBB4] bg-[#FAF5EA] text-[#5A4C3E]",
-            ].join(" ")}
-          >
-            Tap Day
-          </button>
-        </div>
-
-        <div className="grid grid-cols-3 gap-1">
-          {settings.moods.map((mood) => {
-            const selected = activeBrushMoodId === mood.id;
-            return (
-              <button
-                key={mood.id}
-                type="button"
-                onClick={() => setActiveBrushMoodId(selected ? null : mood.id)}
-                className={[
-                  "flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-bold transition",
-                  selected
-                    ? "border-[#2F261E] bg-[#FFF4E0] ring-1 ring-[#2F261E]"
-                    : "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#9E8B76]",
-                ].join(" ")}
-              >
-                <span
-                  style={{ backgroundColor: mood.color }}
-                  className="w-3 h-3 rounded-sm border border-[#2F261E]/25 shrink-0"
-                />
-                <span className="text-[#2F261E] truncate">{mood.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Compact 12x31 Year Pixel Matrix */}
+      {/* Clean 12x31 Hand-Paintable Grid */}
       <div
-        onPointerDown={handleGridPointerDown}
-        onPointerMove={handleGridPointerMove}
-        onPointerUp={stopDragging}
-        onPointerCancel={stopDragging}
-        onPointerLeave={stopDragging}
+        {...bindPointerHandlers}
         className={[
           "rounded-xl border border-[#D8CBB4] bg-[#FFFDF8]/90 p-1.5 shadow-inner select-none",
           activeBrushMoodId ? "touch-none cursor-crosshair" : "",
@@ -196,12 +106,16 @@ export function YearGridPage() {
                       dateKey={dateKey}
                       entry={entry}
                       mood={mood}
+                      moodMap={moodById}
+                      liveStroke={
+                        liveStroke?.dateKey === dateKey ? liveStroke.stroke : undefined
+                      }
                       patternMode={settings.patternAccessibilityMode}
                       isToday={dateKey === todayKey}
                       justScribbledTimestamp={justScribbledDates[dateKey]}
                       size="compact"
                       showWeatherLayer={showWeatherLayer}
-                      showMediaLayer={settings.optionalPages.media}
+                      showMediaLayer={showWeatherLayer && settings.optionalPages.media}
                       showEnergyDot={false}
                       onClick={() => {
                         if (activeBrushMoodId) return;

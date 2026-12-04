@@ -4,7 +4,9 @@ import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Sticker } from "lucide-react";
 import { MediaTypeIcon } from "@/components/craft/CraftIcons";
 import { DecorationDrawer, DecorationLayer } from "@/components/craft/DecorationLayer";
+import { MoodBrushPalette } from "@/components/craft/MoodBrushPalette";
 import { ScribbleBlock } from "@/components/craft/ScribbleBlock";
+import { useHandPainter } from "@/components/craft/useHandPainter";
 import {
   buildMonthCalendarWeeks,
   computeJournalInsights,
@@ -22,10 +24,15 @@ export function MonthSpreadPage() {
   const entries = useJournalStore((s) => s.entries);
   const activeMonth = useJournalStore((s) => s.activeMonth);
   const setActiveMonth = useJournalStore((s) => s.setActiveMonth);
+  const activeBrushMoodId = useJournalStore((s) => s.activeBrushMoodId);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
   const justScribbledDates = useJournalStore((s) => s.justScribbledDates);
 
   const [decorateMode, setDecorateMode] = useState(false);
+
+  const { liveStroke, bindPointerHandlers } = useHandPainter(
+    decorateMode ? null : activeBrushMoodId
+  );
 
   const todayKey = getLocalTodayKey();
   const pageKey = `month-${settings.activeYear}-${String(activeMonth).padStart(2, "0")}`;
@@ -92,7 +99,7 @@ export function MonthSpreadPage() {
         </button>
       </div>
 
-      {/* All 12 Months in a 6x2 Wrapped Grid (nothing clipped offscreen) */}
+      {/* All 12 Months in a 6x2 Wrapped Grid */}
       <div className="relative z-10 grid grid-cols-6 gap-1">
         {MONTH_ABBR_NAMES.map((abbr, idx) => {
           const mNum = idx + 1;
@@ -115,8 +122,19 @@ export function MonthSpreadPage() {
         })}
       </div>
 
-      {/* Calendar Spread */}
-      <div className="relative z-10 rounded-xl border border-[#D8CBB4] bg-[#FFFDF8]/95 p-2 shadow-xs">
+      {/* Mood Color Key & Hand Painter */}
+      <div className="relative z-10">
+        <MoodBrushPalette />
+      </div>
+
+      {/* Hand-Paintable Calendar Spread */}
+      <div
+        {...bindPointerHandlers}
+        className={[
+          "relative z-10 rounded-xl border border-[#D8CBB4] bg-[#FFFDF8]/95 p-2 shadow-xs select-none",
+          !decorateMode && activeBrushMoodId ? "touch-none cursor-crosshair" : "",
+        ].join(" ")}
+      >
         <div className="grid grid-cols-7 gap-1 mb-1">
           {MON_FIRST_HEADERS.map((d) => (
             <div
@@ -148,6 +166,12 @@ export function MonthSpreadPage() {
                       dateKey={cell.dateKey}
                       entry={entry}
                       mood={mood}
+                      moodMap={moodById}
+                      liveStroke={
+                        liveStroke?.dateKey === cell.dateKey
+                          ? liveStroke.stroke
+                          : undefined
+                      }
                       patternMode={settings.patternAccessibilityMode}
                       isToday={cell.dateKey === todayKey}
                       justScribbledTimestamp={justScribbledDates[cell.dateKey]}
@@ -158,7 +182,10 @@ export function MonthSpreadPage() {
                       showEnergyDot={
                         settings.optionalPages.energy || settings.optionalPages.focus
                       }
-                      onClick={() => openDaySheet(cell.dateKey)}
+                      onClick={() => {
+                        if (!decorateMode && activeBrushMoodId) return;
+                        openDaySheet(cell.dateKey);
+                      }}
                     />
                   </div>
                 );
@@ -166,19 +193,6 @@ export function MonthSpreadPage() {
             </div>
           ))}
         </div>
-      </div>
-
-      {/* Compact Mood Color Key */}
-      <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-1">
-        {settings.moods.map((mood) => (
-          <span key={mood.id} className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#5A4C3E]">
-            <span
-              style={{ backgroundColor: mood.color }}
-              className="w-2.5 h-2.5 rounded-xs border border-[#2F261E]/25"
-            />
-            {mood.label}
-          </span>
-        ))}
       </div>
 
       {/* Monthly Summary Card */}
@@ -228,7 +242,7 @@ export function MonthSpreadPage() {
         <p className="text-[11px] text-[#5A4C3E]">
           {insights.weekdayMoodInsight
             ? `${insights.weekdayMoodInsight}. `
-            : "Tap any day to add mood, weather, or a quick note. "}
+            : "Pick Edit Day to add weather or a quick note. "}
           {insights.longestStreak > 0 && `Best run: ${insights.longestStreak} days.`}
         </p>
       </div>

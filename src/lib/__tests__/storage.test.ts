@@ -17,6 +17,9 @@ describe("journal JSON import/export and IndexedDB persistence", () => {
         "2026-05-12": {
           date: "2026-05-12",
           moodId: "calm",
+          strokes: [
+            { moodId: "calm", points: [[4, 6], [18, 12], [30, 26]] },
+          ],
           weather: "rain",
           energy: 4,
           focus: "done",
@@ -45,6 +48,7 @@ describe("journal JSON import/export and IndexedDB persistence", () => {
     if (parsed.ok) {
       expect(parsed.warnings).toHaveLength(0);
       expect(parsed.payload.entries["2026-05-12"]?.media?.title).toBe("Mushishi");
+      expect(parsed.payload.entries["2026-05-12"]?.strokes?.[0]?.points).toHaveLength(3);
       expect(parsed.payload.decorations).toHaveLength(1);
     }
   });

@@ -65,9 +65,9 @@ export function JournalShell() {
   }, []);
 
   const tabs: PageTab[] = [
-    { id: "cover", label: "Cover", icon: <BookOpen className="w-3.5 h-3.5" /> },
     { id: "year", label: "Year", icon: <Grid3X3 className="w-3.5 h-3.5" /> },
     { id: "month", label: "Month", icon: <CalendarDays className="w-3.5 h-3.5" /> },
+    { id: "cover", label: "Cover", icon: <BookOpen className="w-3.5 h-3.5" /> },
     { id: "weather", label: "Sky", icon: <CloudSun className="w-3.5 h-3.5" /> },
   ];
 
