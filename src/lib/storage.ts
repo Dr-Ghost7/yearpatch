@@ -93,6 +93,16 @@ export async function saveJournalToIndexedDB(state: PersistedJournalState): Prom
   }
 }
 
+export async function formatJournalIndexedDB(): Promise<void> {
+  if (!hasIndexedDB()) return;
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  });
+}
+
 export function buildExportPayload(state: {
   settings: JournalSettings;
   entries: Record<DateKey, DayEntry>;
@@ -246,7 +256,19 @@ export function parseAndValidateJournalImport(
       focusHours: typeof raw.focusHours === "number" ? raw.focusHours : undefined,
       media:
         raw.media && typeof raw.media === "object"
-          ? (raw.media as DayEntry["media"])
+          ? {
+              type: (raw.media as DayEntry["media"])!.type,
+              title:
+                typeof (raw.media as Record<string, unknown>).title === "string"
+                  ? ((raw.media as Record<string, unknown>).title as string)
+                  : "",
+              rating: (raw.media as DayEntry["media"])?.rating,
+              imageUrl:
+                typeof (raw.media as Record<string, unknown>).imageUrl === "string" &&
+                ((raw.media as Record<string, unknown>).imageUrl as string).startsWith("https://")
+                  ? ((raw.media as Record<string, unknown>).imageUrl as string)
+                  : undefined,
+            }
           : undefined,
       highlightWord: typeof raw.highlightWord === "string" ? raw.highlightWord : undefined,
       highlightNote: typeof raw.highlightNote === "string" ? raw.highlightNote : undefined,

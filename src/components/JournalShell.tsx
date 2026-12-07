@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BatteryCharging,
+  BookLock,
   CalendarDays,
   CloudSun,
   Film,
@@ -12,6 +13,7 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
+import { NotebookCoverOverlay } from "@/components/NotebookCoverOverlay";
 import { DayEntrySheet } from "@/components/modals/DayEntrySheet";
 import { JournalSettingsSheet } from "@/components/modals/JournalSettingsSheet";
 import { MediaEntrySheet } from "@/components/modals/MediaEntrySheet";
@@ -41,10 +43,13 @@ export function JournalShell() {
   const hydrate = useJournalStore((s) => s.hydrate);
   const currentPage = useJournalStore((s) => s.currentPage);
   const setPage = useJournalStore((s) => s.setPage);
+  const closeCover = useJournalStore((s) => s.closeCover);
   const settings = useJournalStore((s) => s.settings);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [flipDirection, setFlipDirection] = useState<"forward" | "backward">("forward");
+  const prevPageRef = useRef<PageId>(currentPage);
 
   useEffect(() => {
     void hydrate();
@@ -64,37 +69,53 @@ export function JournalShell() {
     }
   }, []);
 
-  const tabs: PageTab[] = [
-    { id: "year", label: "Year", icon: <Grid3X3 className="w-4 h-4" /> },
-    { id: "month", label: "Month", icon: <CalendarDays className="w-4 h-4" /> },
-    { id: "weather", label: "Sky", icon: <CloudSun className="w-4 h-4" /> },
-  ];
+  const tabs: PageTab[] = useMemo(() => {
+    const list: PageTab[] = [
+      { id: "year", label: "Year", icon: <Grid3X3 className="w-4 h-4" /> },
+      { id: "month", label: "Month", icon: <CalendarDays className="w-4 h-4" /> },
+      { id: "weather", label: "Sky", icon: <CloudSun className="w-4 h-4" /> },
+    ];
 
-  if (settings.optionalPages.media) {
-    tabs.push({ id: "media", label: "Media", icon: <Film className="w-4 h-4" /> });
-  }
-  if (settings.optionalPages.highlights) {
-    tabs.push({ id: "highlights", label: "Notes", icon: <Quote className="w-4 h-4" /> });
-  }
-  if (settings.optionalPages.energy) {
-    tabs.push({
-      id: "energy",
-      label: "Energy",
-      icon: <BatteryCharging className="w-4 h-4" />,
-    });
-  }
-  if (settings.optionalPages.focus) {
-    tabs.push({ id: "focus", label: "Focus", icon: <Target className="w-4 h-4" /> });
-  }
-  for (const tracker of settings.customTrackers) {
-    if (tracker.enabled) {
-      tabs.push({
-        id: tracker.id as PageId,
-        label: tracker.name.slice(0, 8),
-        icon: <Sparkles className="w-4 h-4" />,
+    if (settings.optionalPages.media) {
+      list.push({ id: "media", label: "Media", icon: <Film className="w-4 h-4" /> });
+    }
+    if (settings.optionalPages.highlights) {
+      list.push({ id: "highlights", label: "Notes", icon: <Quote className="w-4 h-4" /> });
+    }
+    if (settings.optionalPages.energy) {
+      list.push({
+        id: "energy",
+        label: "Energy",
+        icon: <BatteryCharging className="w-4 h-4" />,
       });
     }
-  }
+    if (settings.optionalPages.focus) {
+      list.push({ id: "focus", label: "Focus", icon: <Target className="w-4 h-4" /> });
+    }
+    for (const tracker of settings.customTrackers) {
+      if (tracker.enabled) {
+        list.push({
+          id: tracker.id as PageId,
+          label: tracker.name.slice(0, 8),
+          icon: <Sparkles className="w-4 h-4" />,
+        });
+      }
+    }
+    return list;
+  }, [settings.optionalPages, settings.customTrackers]);
+
+  const handleSelectPage = (nextPage: PageId) => {
+    if (nextPage === currentPage) return;
+    const prevIdx = tabs.findIndex((t) => t.id === prevPageRef.current);
+    const nextIdx = tabs.findIndex((t) => t.id === nextPage);
+    if (prevIdx !== -1 && nextIdx !== -1) {
+      setFlipDirection(nextIdx >= prevIdx ? "forward" : "backward");
+    } else {
+      setFlipDirection("forward");
+    }
+    prevPageRef.current = nextPage;
+    setPage(nextPage);
+  };
 
   const activeCustomTracker = settings.customTrackers.find(
     (t) => t.id === currentPage && t.enabled
@@ -107,7 +128,7 @@ export function JournalShell() {
         <header className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[#E8DEC9]">
           <button
             type="button"
-            onClick={() => setPage(currentPage === "cover" ? "year" : "cover")}
+            onClick={() => handleSelectPage(currentPage === "cover" ? "year" : "cover")}
             className="flex items-baseline gap-2 min-w-0"
           >
             <span className="font-hand text-[26px] font-bold text-[#2F261E] leading-none truncate">
@@ -118,7 +139,17 @@ export function JournalShell() {
             </span>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={closeCover}
+              title="Close notebook cover"
+              aria-label="Close notebook cover"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#6B5B4B] hover:bg-[#EFE6D5] transition"
+            >
+              <BookLock className="w-4 h-4" />
+            </button>
+
             <button
               type="button"
               onClick={() => openDaySheet(getLocalTodayKey())}
@@ -138,14 +169,22 @@ export function JournalShell() {
           </div>
         </header>
 
-        {/* Scrollable Page Content */}
+        {/* Scrollable Page Content with 3D Page-Turn Animation */}
         <main className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
           {!hydrated ? (
             <div className="flex h-full items-center justify-center p-6">
               <p className="font-hand text-2xl text-[#766859]">Loading...</p>
             </div>
           ) : (
-            <div key={currentPage} className="animate-page-flip min-h-full">
+            <div
+              key={currentPage}
+              className={[
+                "min-h-full",
+                flipDirection === "forward"
+                  ? "animate-page-forward"
+                  : "animate-page-backward",
+              ].join(" ")}
+            >
               {currentPage === "cover" && <CoverPage />}
               {currentPage === "year" && <YearGridPage />}
               {currentPage === "month" && <MonthSpreadPage />}
@@ -177,7 +216,7 @@ export function JournalShell() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setPage(tab.id)}
+                  onClick={() => handleSelectPage(tab.id)}
                   className={[
                     "shrink-0 flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 px-2 text-[10px] font-bold transition",
                     active
@@ -199,6 +238,7 @@ export function JournalShell() {
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
         />
+        <NotebookCoverOverlay />
       </div>
     </div>
   );

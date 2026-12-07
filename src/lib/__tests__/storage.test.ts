@@ -23,7 +23,12 @@ describe("journal JSON import/export and IndexedDB persistence", () => {
           weather: "rain",
           energy: 4,
           focus: "done",
-          media: { type: "anime", title: "Mushishi", rating: 5 },
+          media: {
+            type: "anime",
+            title: "Mushishi",
+            rating: 5,
+            imageUrl: "https://cdn.myanimelist.net/images/anime/2/73862.jpg",
+          },
           highlightWord: "Tea",
           highlightNote: "Quiet rain while reading.",
           scribbleSeed: 42,
@@ -48,6 +53,9 @@ describe("journal JSON import/export and IndexedDB persistence", () => {
     if (parsed.ok) {
       expect(parsed.warnings).toHaveLength(0);
       expect(parsed.payload.entries["2026-05-12"]?.media?.title).toBe("Mushishi");
+      expect(parsed.payload.entries["2026-05-12"]?.media?.imageUrl).toBe(
+        "https://cdn.myanimelist.net/images/anime/2/73862.jpg"
+      );
       expect(parsed.payload.entries["2026-05-12"]?.strokes?.[0]?.points).toHaveLength(3);
       expect(parsed.payload.decorations).toHaveLength(1);
     }

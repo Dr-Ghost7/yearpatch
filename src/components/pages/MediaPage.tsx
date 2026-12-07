@@ -15,6 +15,7 @@ export function MediaPage() {
 
   const [filterType, setFilterType] = useState<MediaType | "all">("all");
   const [query, setQuery] = useState("");
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   const todayKey = getLocalTodayKey();
 
@@ -146,9 +147,24 @@ export function MediaPage() {
                       backgroundColor: `${opt?.accent ?? "#7E7870"}1f`,
                       color: opt?.accent ?? "#7E7870",
                     }}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-[#2F261E]/10"
+                    className="w-9 h-11 rounded-md flex items-center justify-center shrink-0 border border-[#2F261E]/15 overflow-hidden"
                   >
-                    <MediaTypeIcon type={media.type} className="w-4 h-4" />
+                    {media.imageUrl && !brokenImages[entry.date] ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={media.imageUrl}
+                          alt={media.title}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setBrokenImages((prev) => ({ ...prev, [entry.date]: true }))
+                          }
+                          className="w-full h-full object-cover"
+                        />
+                      </>
+                    ) : (
+                      <MediaTypeIcon type={media.type} className="w-4 h-4" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[#2F261E] truncate">{media.title}</p>

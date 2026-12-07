@@ -31,4 +31,21 @@ describe("useJournalStore hand-painting and erasing", () => {
     store.upsertDayEntry("2026-07-04", { weather: undefined });
     expect(useJournalStore.getState().entries["2026-07-04"]).toBeUndefined();
   });
+
+  it("toggles cover lock and formats all diary memory", async () => {
+    expect(useJournalStore.getState().isCoverClosed).toBe(true);
+    useJournalStore.getState().openCover();
+    expect(useJournalStore.getState().isCoverClosed).toBe(false);
+
+    useJournalStore.getState().upsertDayEntry("2026-08-01", { moodId: "calm" });
+    useJournalStore.getState().updateSettings({ title: "Custom Book" });
+
+    await useJournalStore.getState().formatAllMemory();
+    const state = useJournalStore.getState();
+    expect(state.entries).toEqual({});
+    expect(state.settings.title).toBe("YearPatch");
+
+    state.closeCover();
+    expect(useJournalStore.getState().isCoverClosed).toBe(true);
+  });
 });

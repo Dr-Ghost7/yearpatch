@@ -42,6 +42,7 @@ export interface MediaEntry {
   type: MediaType;
   title: string;
   rating?: 1 | 2 | 3 | 4 | 5;
+  imageUrl?: string;
 }
 
 export interface CustomTrackerOption {

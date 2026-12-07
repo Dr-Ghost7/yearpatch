@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createDefaultSettings, createStarterSampleEntries, DEFAULT_DECORATIONS } from "@/lib/defaults";
 import { getLocalTodayKey, seedFromDateKey } from "@/lib/dateGrid";
 import {
+  formatJournalIndexedDB,
   loadJournalFromIndexedDB,
   parseAndValidateJournalImport,
   saveJournalToIndexedDB,
@@ -22,6 +23,7 @@ import type {
 
 interface JournalStoreState {
   hydrated: boolean;
+  isCoverClosed: boolean;
   currentPage: PageId;
   activeMonth: number; // 1..12
   selectedDate: DateKey | null;
@@ -33,6 +35,8 @@ interface JournalStoreState {
   decorations: PlacedDecoration[];
 
   hydrate: () => Promise<void>;
+  openCover: () => void;
+  closeCover: () => void;
   setPage: (page: PageId) => void;
   setActiveMonth: (month: number) => void;
   setActiveYear: (year: number) => void;
@@ -60,6 +64,7 @@ interface JournalStoreState {
   exportBackupJson: () => string;
   importBackupJson: (raw: string, mode: "replace" | "merge") => { ok: boolean; message: string };
   resetBlankJournal: () => void;
+  formatAllMemory: () => Promise<void>;
   loadSampleJournal: () => void;
 }
 
@@ -97,6 +102,7 @@ const initialMonth = Number(initialToday.slice(5, 7)) || 1;
 
 export const useJournalStore = create<JournalStoreState>((set, get) => ({
   hydrated: false,
+  isCoverClosed: true,
   currentPage: "year",
   activeMonth: initialMonth,
   selectedDate: null,
@@ -122,6 +128,13 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
     }
   },
 
+  openCover: () => set({ isCoverClosed: false }),
+  closeCover: () =>
+    set({
+      isCoverClosed: true,
+      selectedDate: null,
+      selectedMediaDate: null,
+    }),
   setPage: (page) => set({ currentPage: page }),
   setActiveMonth: (month) => set({ activeMonth: Math.min(12, Math.max(1, month)) }),
   setActiveYear: (year) => {
@@ -387,12 +400,31 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
       entries: {},
       decorations: [],
       selectedDate: null,
-      activeBrushMoodId: null,
+      selectedMediaDate: null,
+      activeBrushMoodId: "radiant",
       settings: {
         ...createDefaultSettings(s.settings.activeYear),
       },
     }));
     schedulePersist(get());
+  },
+
+  formatAllMemory: async () => {
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    await formatJournalIndexedDB();
+    set({
+      entries: {},
+      decorations: [],
+      selectedDate: null,
+      selectedMediaDate: null,
+      activeBrushMoodId: "radiant",
+      currentPage: "year",
+      justScribbledDates: {},
+      settings: createDefaultSettings(),
+    });
   },
 
   loadSampleJournal: () => {
