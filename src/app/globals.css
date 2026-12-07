@@ -37,55 +37,63 @@ body {
   background-size: 16px 16px;
 }
 
-/* Cozy Evening / Dark Notebook Mode */
+/* Cozy, low-contrast Evening / Dark Notebook Mode */
 .theme-dark {
-  --paper-cream: #1f1b17;
-  --paper-warm: #29231e;
-  --paper-line: #3d342b;
-  --ink-primary: #efe6d8;
-  --ink-muted: #b8aa98;
-  filter: none;
+  --paper-cream: #1c1916;
+  --paper-warm: #25211d;
+  --paper-line: #36302a;
+  --ink-primary: #e8dfd1;
+  --ink-muted: #a69a8a;
+  color: #e8dfd1;
+  border-color: #36302a;
 }
 
 .theme-dark .paper-surface,
 .theme-dark.paper-surface {
-  background-color: #1f1b17;
-  background-image: radial-gradient(circle, rgba(220, 204, 178, 0.14) 1px, transparent 1px);
-  color: #efe6d8;
-}
-
-.theme-dark {
-  color: #efe6d8;
-  border-color: #3d342b;
+  background-color: #1c1916;
+  background-image: radial-gradient(circle, rgba(220, 204, 178, 0.1) 1px, transparent 1px);
+  color: #e8dfd1;
 }
 
 .theme-dark [class*="bg-[#FAF5EA]"],
 .theme-dark [class*="bg-[#FFFDF7]"],
 .theme-dark [class*="bg-[#FFFDF8]"],
 .theme-dark [class*="bg-[#FFFDF9]"] {
-  background-color: #27211c !important;
-  color: #efe6d8;
+  background-color: #25211d !important;
+  color: #e8dfd1;
 }
 
 .theme-dark [class*="bg-[#EFE5D2]"],
 .theme-dark [class*="bg-[#EFE6D5]"],
 .theme-dark [class*="bg-[#F5EDE0]"],
 .theme-dark [class*="bg-[#F3EBD9]"],
-.theme-dark [class*="bg-[#F4EDE0]"] {
-  background-color: #332b24 !important;
+.theme-dark [class*="bg-[#F4EDE0]"],
+.theme-dark [class*="bg-[#EFE7D6]"] {
+  background-color: #322c26 !important;
+}
+
+/* Keep primary action pills clearly styled but soft on the eyes */
+.theme-dark [class*="bg-[#2F261E]"] {
+  background-color: #463d34 !important;
+  color: #f4ece0 !important;
+}
+
+.theme-dark [class*="bg-[#FFF4E0]"] {
+  background-color: #3d342a !important;
 }
 
 .theme-dark [class*="text-[#2F261E]"],
 .theme-dark [class*="text-[#4D3F32]"],
-.theme-dark [class*="text-[#5A4C3E]"] {
-  color: #efe6d8 !important;
+.theme-dark [class*="text-[#5A4C3E]"],
+.theme-dark [class*="text-[#FAF5EA]"] {
+  color: #e8dfd1 !important;
 }
 
 .theme-dark [class*="text-[#6B5B4B]"],
 .theme-dark [class*="text-[#766859]"],
 .theme-dark [class*="text-[#8A7865]"],
 .theme-dark [class*="text-[#9A8A78]"] {
-  color: #b7a896 !important;
+  color: #a69a8a !important;
 }
 
 .theme-dark [class*="border-[#E8DEC9]"],
@@ -94,8 +102,17 @@ body {
 .theme-dark [class*="border-[#D8CBB4]"],
 .theme-dark [class*="border-[#D6C9B2]"],
 .theme-dark [class*="border-[#D4C5AC]"],
-.theme-dark [class*="border-[#CBBBA0]"] {
-  border-color: #41372e !important;
+.theme-dark [class*="border-[#CBBBA0]"],
+.theme-dark [class*="border-[#CBBFA8]"],
+.theme-dark [class*="border-[#DFD2BA]"],
+.theme-dark [class*="border-[#5D4C3B]"],
+.theme-dark [class*="border-[#2F261E]"] {
+  border-color: #463d34 !important;
+}
+
+.theme-dark [class*="text-[#231B14]"],
+.theme-dark [class*="text-[#241C14]"] {
+  color: #efe6d8 !important;
 }
 
 /* Subtle stitched notebook spine along the left edge */

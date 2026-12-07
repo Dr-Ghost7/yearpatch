@@ -6,7 +6,7 @@ import { DecorationDrawer, DecorationLayer } from "@/components/craft/Decoration
 import { useJournalStore } from "@/store/useJournalStore";
 import type { CoverThemeId } from "@/types/journal";
 
-const COVER_THEMES: Record<
+const LIGHT_COVER_THEMES: Record<
   CoverThemeId,
   { label: string; bg: string; spine: string; band: string; swatch: string }
 > = {
@@ -40,6 +40,40 @@ const COVER_THEMES: Record<
   },
 };
 
+const DARK_COVER_THEMES: Record<
+  CoverThemeId,
+  { label: string; bg: string; spine: string; band: string; swatch: string }
+> = {
+  kraft: {
+    label: "Kraft",
+    bg: "#342C24",
+    spine: "#241E18",
+    band: "#181410",
+    swatch: "#9E8462",
+  },
+  sage: {
+    label: "Sage",
+    bg: "#263226",
+    spine: "#1B241B",
+    band: "#141B14",
+    swatch: "#6D9461",
+  },
+  rose: {
+    label: "Rose",
+    bg: "#38272A",
+    spine: "#281B1E",
+    band: "#1A1214",
+    swatch: "#B36270",
+  },
+  navy: {
+    label: "Slate",
+    bg: "#252F3A",
+    spine: "#1A222B",
+    band: "#12171D",
+    swatch: "#597996",
+  },
+};
+
 function pointsToSvgPath(points: [number, number][]): string {
   if (points.length === 0) return "";
   if (points.length === 1) {
@@ -51,8 +85,8 @@ function pointsToSvgPath(points: [number, number][]): string {
 
 /**
  * Interactive private hardcover shown on initial load.
- * Users can pick cover color, doodle on the cover pad, stick washi/stickers,
- * and tap Open Diary to swing the cover open.
+ * Uses floating bottom Stickers tray so the bookplate never nudges upward
+ * and the bottom area remains reachable when the tray is hidden.
  */
 export function NotebookCoverOverlay() {
   const isCoverClosed = useJournalStore((s) => s.isCoverClosed);
@@ -71,9 +105,11 @@ export function NotebookCoverOverlay() {
 
   if (!isCoverClosed && !opening) return null;
 
+  const isDark = settings.themeMode === "dark";
   const activeThemeId: CoverThemeId = settings.coverTheme ?? "kraft";
-  const theme = COVER_THEMES[activeThemeId];
+  const theme = isDark ? DARK_COVER_THEMES[activeThemeId] : LIGHT_COVER_THEMES[activeThemeId];
   const savedStrokes = settings.coverDoodle ?? [];
+  const doodleStrokeColor = isDark ? "#EDE3D2" : "#2F261E";
 
   const handleOpen = () => {
     if (opening) return;
@@ -111,7 +147,7 @@ export function NotebookCoverOverlay() {
       style={{ backgroundColor: theme.bg }}
       className={[
         "absolute inset-0 z-40 w-full h-full flex flex-col justify-between p-4 pl-7 select-none overflow-hidden",
-        "bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.28),transparent_60%)]",
+        "bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.16),transparent_60%)]",
         opening ? "animate-cover-open pointer-events-none" : "",
       ].join(" ")}
     >
@@ -120,7 +156,7 @@ export function NotebookCoverOverlay() {
         style={{
           background: `linear-gradient(to right, ${theme.spine}, transparent)`,
         }}
-        className="absolute left-0 top-0 bottom-0 w-5 border-r border-[#2F261E]/10 pointer-events-none"
+        className="absolute left-0 top-0 bottom-0 w-5 border-r border-[#2F261E]/15 pointer-events-none"
       />
 
       {/* Vertical elastic notebook band on right */}
@@ -133,7 +169,7 @@ export function NotebookCoverOverlay() {
       <DecorationLayer pageKey="cover" decorateMode={decorateMode} />
 
       {/* Top Interactive Controls */}
-      <div className="relative z-30 flex items-center justify-between gap-2">
+      <div className="relative z-30 flex items-center justify-between gap-2 pr-5">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -175,7 +211,7 @@ export function NotebookCoverOverlay() {
             type="button"
             onClick={() => updateSettings({ coverDoodle: [] })}
             aria-label="Clear cover doodle"
-            className="inline-flex items-center gap-1 rounded-full bg-[#FAF5EA]/85 px-2 py-1 text-[10px] font-semibold text-[#6B5B4B] hover:bg-[#FAF5EA]"
+            className="inline-flex items-center gap-1 rounded-full bg-[#FAF5EA]/90 px-2 py-1 text-[10px] font-semibold text-[#6B5B4B] hover:bg-[#FAF5EA]"
           >
             <RotateCcw className="w-3 h-3" />
             Clear ink
@@ -183,7 +219,7 @@ export function NotebookCoverOverlay() {
         )}
       </div>
 
-      {/* Centered Bookplate + Interactive Cover Doodle Pad */}
+      {/* Centered Bookplate (stays fixed in place — never nudged when sticker tray opens) */}
       <div className="relative z-10 my-auto mx-auto w-full max-w-[270px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-5 py-5 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2">
         <div className="absolute inset-2 rounded-lg border border-dashed border-[#DFD2BA] pointer-events-none" />
 
@@ -239,7 +275,8 @@ export function NotebookCoverOverlay() {
                 x="100"
                 y="44"
                 textAnchor="middle"
-                className="fill-[#B0A08B] text-[10px] font-medium"
+                style={{ fill: isDark ? "#A69A8A" : "#9A8A78" }}
+                className="text-[10px] font-medium"
               >
                 {doodleMode ? "Draw a doodle here..." : "Tap Doodle above to sketch"}
               </text>
@@ -249,7 +286,7 @@ export function NotebookCoverOverlay() {
                 key={idx}
                 d={pointsToSvgPath(pts)}
                 fill="none"
-                stroke="#2F261E"
+                stroke={doodleStrokeColor}
                 strokeWidth="2.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -280,22 +317,21 @@ export function NotebookCoverOverlay() {
         </div>
       </div>
 
-      {/* Bottom: Stickers Tray when decorating, otherwise Cover Color Swatches */}
-      {decorateMode ? (
-        <div className="relative z-30">
-          <DecorationDrawer pageKey="cover" />
-        </div>
-      ) : (
-        <div className="relative z-30 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 rounded-full bg-[#FAF5EA]/85 px-2.5 py-1">
-            <span className="text-[10px] font-semibold text-[#6B5B4B]">Cover:</span>
-            {(Object.keys(COVER_THEMES) as CoverThemeId[]).map((id) => (
+      {/* Bottom Cover Theme Color Swatches + Private Badge (always clear of elastic band) */}
+      <div className="relative z-10 flex items-center justify-between gap-2 pr-6">
+        <div className="flex items-center gap-1.5 rounded-full bg-[#FAF5EA]/90 px-2.5 py-1">
+          <span className="text-[10px] font-semibold text-[#6B5B4B]">Cover:</span>
+          {(Object.keys(LIGHT_COVER_THEMES) as CoverThemeId[]).map((id) => {
+            const swatchColor = isDark
+              ? DARK_COVER_THEMES[id].swatch
+              : LIGHT_COVER_THEMES[id].swatch;
+            return (
               <button
                 key={id}
                 type="button"
                 onClick={() => updateSettings({ coverTheme: id })}
-                aria-label={`${COVER_THEMES[id].label} cover`}
-                style={{ backgroundColor: COVER_THEMES[id].swatch }}
+                aria-label={`${LIGHT_COVER_THEMES[id].label} cover`}
+                style={{ backgroundColor: swatchColor }}
                 className={[
                   "w-4 h-4 rounded-full border transition",
                   activeThemeId === id
@@ -303,12 +339,19 @@ export function NotebookCoverOverlay() {
                     : "border-[#2F261E]/25",
                 ].join(" ")}
               />
-            ))}
-          </div>
+            );
+          })}
+        </div>
 
-          <span className="text-[10px] font-medium text-[#5A4C3E] pr-4">
-            Private on device
-          </span>
+        <span className="rounded-full bg-[#FAF5EA]/90 px-2.5 py-1 text-[10px] font-semibold text-[#4D3F32]">
+          Private on device
+        </span>
+      </div>
+
+      {/* Floating bottom tray (does not push bookplate upward and can be hidden to reach bottom area) */}
+      {decorateMode && (
+        <div className="absolute inset-x-3 bottom-3 z-30">
+          <DecorationDrawer pageKey="cover" />
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Lock, RotateCw, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Lock, RotateCw, X } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
 import { STICKER_CATALOG, WASHI_TAPES } from "@/lib/stickers";
 import { useJournalStore } from "@/store/useJournalStore";
@@ -167,8 +167,8 @@ export function DecorationLayer({
 }
 
 /**
- * Compact bottom-docked tray so the entire canvas above stays unobstructed
- * while placing and dragging stickers or washi tape.
+ * Collapsible floating tray so users can add stickers/washi, then collapse
+ * the tray to reach and edit stickers anywhere on the page (including the bottom).
  */
 export function DecorationDrawer({ pageKey }: { pageKey: string }) {
   const settings = useJournalStore((s) => s.settings);
@@ -176,6 +176,7 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
   const addDecoration = useJournalStore((s) => s.addDecoration);
 
   const [tab, setTab] = useState<"stickers" | "washi">("stickers");
+  const [collapsed, setCollapsed] = useState(false);
 
   const ctx = {
     year: settings.activeYear,
@@ -191,6 +192,21 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
   }));
 
   const unlockedCount = stickersWithStatus.filter((s) => s.unlocked).length;
+
+  if (collapsed) {
+    return (
+      <div className="flex justify-center pointer-events-none">
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#CBBBA0] bg-[#FFFDF7]/95 px-3.5 py-1.5 text-[11px] font-bold text-[#2F261E] shadow-lg"
+        >
+          <ChevronUp className="w-3.5 h-3.5" />
+          Show Stickers &amp; Washi ({unlockedCount}/{STICKER_CATALOG.length})
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-[#CBBBA0] bg-[#FFFDF7]/98 p-2.5 shadow-xl space-y-2">
@@ -220,9 +236,15 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
           </button>
         </div>
 
-        <span className="text-[10px] text-[#766859] truncate">
-          Tap to place • Drag above
-        </span>
+        <button
+          type="button"
+          onClick={() => setCollapsed(true)}
+          aria-label="Hide tray to edit bottom area"
+          className="inline-flex items-center gap-1 rounded-full bg-[#EFE5D2] px-2 py-1 text-[10px] font-bold text-[#4D3F32]"
+        >
+          <span>Hide tray</span>
+          <ChevronDown className="w-3 h-3" />
+        </button>
       </div>
 
       {tab === "washi" ? (
