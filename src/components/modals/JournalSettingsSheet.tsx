@@ -344,6 +344,16 @@ export function JournalSettingsSheet({
             Blank Journal
           </button>
         </section>
+
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-xl bg-[#2F261E] py-2.5 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C] transition"
+          >
+            Done
+          </button>
+        </div>
         </div>
       </div>
     </div>

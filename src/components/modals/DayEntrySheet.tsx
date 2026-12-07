@@ -419,6 +419,17 @@ export function DayEntrySheet() {
               </section>
             );
           })}
+
+          <div className="pt-1 pb-2 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-[#8A7865]">Saved automatically</span>
+            <button
+              type="button"
+              onClick={() => openDaySheet(null)}
+              className="rounded-xl bg-[#2F261E] px-5 py-2 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C] transition"
+            >
+              Done
+            </button>
+          </div>
         </div>
       </div>
     </div>
