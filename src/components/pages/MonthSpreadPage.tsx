@@ -57,28 +57,28 @@ export function MonthSpreadPage() {
     : null;
 
   return (
-    <div className="relative p-3 pb-5 space-y-2.5">
+    <div className="relative px-3 py-2.5 pb-5 space-y-2.5">
       <DecorationLayer pageKey={pageKey} decorateMode={decorateMode} />
 
-      {/* Header + Month Stepper */}
+      {/* Month Header */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
             aria-label="Previous month"
-            className="w-7 h-7 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center hover:border-[#8D7B68]"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none min-w-[124px] text-center">
-            {MONTH_NAMES[activeMonth - 1]} {settings.activeYear}
+          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none min-w-[116px] text-center">
+            {MONTH_NAMES[activeMonth - 1]}
           </h2>
           <button
             type="button"
             onClick={() => setActiveMonth(activeMonth === 12 ? 1 : activeMonth + 1)}
             aria-label="Next month"
-            className="w-7 h-7 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center hover:border-[#8D7B68]"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -88,10 +88,10 @@ export function MonthSpreadPage() {
           type="button"
           onClick={() => setDecorateMode((v) => !v)}
           className={[
-            "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
+            "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition",
             decorateMode
-              ? "border-[#C85A32] bg-[#C85A32] text-[#FAF5EA]"
-              : "border-[#D4C5AC] bg-[#FFFDF7] text-[#5A4C3E]",
+              ? "bg-[#C85A32] text-[#FAF5EA]"
+              : "text-[#6B5B4B] hover:bg-[#EFE6D5]",
           ].join(" ")}
         >
           <Sticker className="w-3.5 h-3.5" />
@@ -99,7 +99,7 @@ export function MonthSpreadPage() {
         </button>
       </div>
 
-      {/* All 12 Months in a 6x2 Wrapped Grid */}
+      {/* 12 Months Strip */}
       <div className="relative z-10 grid grid-cols-6 gap-1">
         {MONTH_ABBR_NAMES.map((abbr, idx) => {
           const mNum = idx + 1;
@@ -110,10 +110,10 @@ export function MonthSpreadPage() {
               type="button"
               onClick={() => setActiveMonth(mNum)}
               className={[
-                "rounded-md py-1 text-[11px] font-bold transition text-center",
+                "rounded-md py-0.5 text-[11px] font-semibold transition text-center",
                 active
                   ? "bg-[#2F261E] text-[#FAF5EA]"
-                  : "bg-[#EFE6D5] text-[#6B5B4B] hover:bg-[#E5D8C2]",
+                  : "text-[#766859] hover:bg-[#EFE6D5]",
               ].join(" ")}
             >
               {abbr}
@@ -122,16 +122,16 @@ export function MonthSpreadPage() {
         })}
       </div>
 
-      {/* Mood Color Key & Hand Painter */}
+      {/* Color Key & Painter */}
       <div className="relative z-10">
         <MoodBrushPalette />
       </div>
 
-      {/* Hand-Paintable Calendar Spread */}
+      {/* Calendar Spread */}
       <div
         {...bindPointerHandlers}
         className={[
-          "relative z-10 rounded-xl border border-[#D8CBB4] bg-[#FFFDF8]/95 p-2 shadow-xs select-none",
+          "relative z-10 select-none pt-1",
           !decorateMode && activeBrushMoodId ? "touch-none cursor-crosshair" : "",
         ].join(" ")}
       >
@@ -139,7 +139,7 @@ export function MonthSpreadPage() {
           {MON_FIRST_HEADERS.map((d) => (
             <div
               key={d}
-              className="text-center text-[10px] font-bold uppercase tracking-wider text-[#766859]"
+              className="text-center text-[10px] font-semibold text-[#8A7865]"
             >
               {d}
             </div>
@@ -154,7 +154,7 @@ export function MonthSpreadPage() {
                   return (
                     <div
                       key={`pad-${wIdx}-${cIdx}`}
-                      className="aspect-square rounded-[4px] bg-[#EFE7D6]/40"
+                      className="aspect-square rounded-[3px] bg-[#EFE7D6]/35"
                     />
                   );
                 }
@@ -195,56 +195,24 @@ export function MonthSpreadPage() {
         </div>
       </div>
 
-      {/* Monthly Summary Card */}
-      <div className="relative z-10 rounded-xl border border-[#D8CBB4] bg-[#FFFDF7]/95 p-3 space-y-2">
-        <div className="flex items-center justify-between">
-          <h3 className="font-hand text-xl font-bold text-[#2F261E] leading-none">
-            {MONTH_NAMES[activeMonth - 1]} Summary
-          </h3>
-          <span className="text-[11px] font-semibold text-[#766859]">
-            {insights.filledDaysCount} days logged
+      {/* Simple Month Summary Line */}
+      <div className="relative z-10 border-t border-[#E6DAC4] pt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5A4C3E]">
+        <span>{insights.filledDaysCount} days logged</span>
+        {insights.topMood && (
+          <span className="inline-flex items-center gap-1 font-semibold">
+            <span
+              style={{ backgroundColor: insights.topMood.mood.color }}
+              className="w-2.5 h-2.5 rounded-xs"
+            />
+            Mostly {insights.topMood.mood.label}
           </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg border border-[#EAE0CC] bg-[#FAF5EA] px-2.5 py-2">
-            <p className="text-[10px] uppercase font-semibold text-[#766859]">Top mood</p>
-            {insights.topMood ? (
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span
-                  style={{ backgroundColor: insights.topMood.mood.color }}
-                  className="w-3.5 h-3.5 rounded-xs border border-[#2F261E]/25 shrink-0"
-                />
-                <span className="text-xs font-bold text-[#2F261E] truncate">
-                  {insights.topMood.mood.label} ({insights.topMood.count}d)
-                </span>
-              </div>
-            ) : (
-              <p className="text-xs text-[#8A7865] mt-0.5">None yet</p>
-            )}
-          </div>
-
-          <div className="rounded-lg border border-[#EAE0CC] bg-[#FAF5EA] px-2.5 py-2">
-            <p className="text-[10px] uppercase font-semibold text-[#766859]">Top media</p>
-            {insights.topMediaType && topMediaMeta ? (
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <MediaTypeIcon type={topMediaMeta.id} className="w-3.5 h-3.5 text-[#2F261E]" />
-                <span className="text-xs font-bold text-[#2F261E] truncate">
-                  {topMediaMeta.label} ({insights.topMediaType.count})
-                </span>
-              </div>
-            ) : (
-              <p className="text-xs text-[#8A7865] mt-0.5">None yet</p>
-            )}
-          </div>
-        </div>
-
-        <p className="text-[11px] text-[#5A4C3E]">
-          {insights.weekdayMoodInsight
-            ? `${insights.weekdayMoodInsight}. `
-            : "Pick Edit Day to add weather or a quick note. "}
-          {insights.longestStreak > 0 && `Best run: ${insights.longestStreak} days.`}
-        </p>
+        )}
+        {insights.topMediaType && topMediaMeta && (
+          <span className="inline-flex items-center gap-1 font-semibold">
+            <MediaTypeIcon type={topMediaMeta.id} className="w-3 h-3" />
+            {topMediaMeta.label} ({insights.topMediaType.count})
+          </span>
+        )}
       </div>
 
       {decorateMode && (

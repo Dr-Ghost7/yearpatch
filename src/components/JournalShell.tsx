@@ -3,10 +3,8 @@
 import React, { useEffect, useState } from "react";
 import {
   BatteryCharging,
-  BookOpen,
   CalendarDays,
   CloudSun,
-  Eye,
   Film,
   Grid3X3,
   Quote,
@@ -43,7 +41,6 @@ export function JournalShell() {
   const currentPage = useJournalStore((s) => s.currentPage);
   const setPage = useJournalStore((s) => s.setPage);
   const settings = useJournalStore((s) => s.settings);
-  const updateSettings = useJournalStore((s) => s.updateSettings);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -57,42 +54,43 @@ export function JournalShell() {
     if (process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     } else {
-      // Unregister any previously installed SW during local development so HMR stays clean
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        for (const reg of regs) void reg.unregister();
-      }).catch(() => {});
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => {
+          for (const reg of regs) void reg.unregister();
+        })
+        .catch(() => {});
     }
   }, []);
 
   const tabs: PageTab[] = [
-    { id: "year", label: "Year", icon: <Grid3X3 className="w-3.5 h-3.5" /> },
-    { id: "month", label: "Month", icon: <CalendarDays className="w-3.5 h-3.5" /> },
-    { id: "cover", label: "Cover", icon: <BookOpen className="w-3.5 h-3.5" /> },
-    { id: "weather", label: "Sky", icon: <CloudSun className="w-3.5 h-3.5" /> },
+    { id: "year", label: "Year", icon: <Grid3X3 className="w-4 h-4" /> },
+    { id: "month", label: "Month", icon: <CalendarDays className="w-4 h-4" /> },
+    { id: "weather", label: "Sky", icon: <CloudSun className="w-4 h-4" /> },
   ];
 
   if (settings.optionalPages.media) {
-    tabs.push({ id: "media", label: "Media", icon: <Film className="w-3.5 h-3.5" /> });
+    tabs.push({ id: "media", label: "Media", icon: <Film className="w-4 h-4" /> });
   }
   if (settings.optionalPages.highlights) {
-    tabs.push({ id: "highlights", label: "Notes", icon: <Quote className="w-3.5 h-3.5" /> });
+    tabs.push({ id: "highlights", label: "Notes", icon: <Quote className="w-4 h-4" /> });
   }
   if (settings.optionalPages.energy) {
     tabs.push({
       id: "energy",
       label: "Energy",
-      icon: <BatteryCharging className="w-3.5 h-3.5" />,
+      icon: <BatteryCharging className="w-4 h-4" />,
     });
   }
   if (settings.optionalPages.focus) {
-    tabs.push({ id: "focus", label: "Focus", icon: <Target className="w-3.5 h-3.5" /> });
+    tabs.push({ id: "focus", label: "Focus", icon: <Target className="w-4 h-4" /> });
   }
   for (const tracker of settings.customTrackers) {
     if (tracker.enabled) {
       tabs.push({
         id: tracker.id as PageId,
         label: tracker.name.slice(0, 8),
-        icon: <Sparkles className="w-3.5 h-3.5" />,
+        icon: <Sparkles className="w-4 h-4" />,
       });
     }
   }
@@ -103,47 +101,27 @@ export function JournalShell() {
 
   return (
     <div className="h-[100dvh] w-full flex justify-center sm:items-center sm:py-3 sm:px-3 overflow-hidden">
-      {/* Phone-sized Bullet Journal Frame (pinned header + bottom nav, single inner scroll) */}
-      <div className="relative w-full max-w-[430px] h-full sm:h-[820px] sm:max-h-[94dvh] flex flex-col paper-surface sm:rounded-[26px] sm:border-2 sm:border-[#CBBBA0] sm:shadow-[0_24px_60px_rgba(47,38,30,0.22)] overflow-hidden">
-        {/* Left stitched notebook spine */}
-        <div className="absolute left-0 top-0 bottom-0 w-2 notebook-spine border-r border-[#DFD2BA]/70 pointer-events-none z-30" />
-
-        {/* Pinned Top Bar */}
-        <header className="relative z-20 shrink-0 flex items-center justify-between gap-2 pl-4 pr-3 py-2 border-b border-[#E4D9C3] bg-[#FAF5EA]/95">
+      <div className="relative w-full max-w-[430px] h-full sm:h-[820px] sm:max-h-[94dvh] flex flex-col paper-surface sm:rounded-[26px] sm:border sm:border-[#D6C9B2] sm:shadow-[0_20px_50px_rgba(47,38,30,0.16)] overflow-hidden">
+        {/* Clean Top Header */}
+        <header className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[#E8DEC9]">
           <button
             type="button"
-            onClick={() => setPage("cover")}
-            className="text-left min-w-0"
+            onClick={() => setPage(currentPage === "cover" ? "year" : "cover")}
+            className="flex items-baseline gap-2 min-w-0"
           >
-            <p className="font-hand text-[26px] font-bold text-[#2F261E] leading-none truncate">
+            <span className="font-hand text-[26px] font-bold text-[#2F261E] leading-none truncate">
               {settings.title}
-            </p>
+            </span>
+            <span className="font-mono-code text-[11px] text-[#8A7865]">
+              {settings.activeYear}
+            </span>
           </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                updateSettings({
-                  patternAccessibilityMode: !settings.patternAccessibilityMode,
-                })
-              }
-              title="Toggle color-blind patterns"
-              className={[
-                "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-bold transition",
-                settings.patternAccessibilityMode
-                  ? "border-[#2F261E] bg-[#2F261E] text-[#FAF5EA]"
-                  : "border-[#D4C5AC] bg-[#FFFDF7] text-[#5A4C3E]",
-              ].join(" ")}
-            >
-              <Eye className="w-3 h-3" />
-              Patterns
-            </button>
-
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => openDaySheet(getLocalTodayKey())}
-              className="rounded-full bg-[#C85A32] px-2.5 py-1 text-[11px] font-bold text-[#FAF5EA] shadow-xs hover:bg-[#B24B26]"
+              className="rounded-full bg-[#2F261E] px-2.5 py-1 text-[11px] font-semibold text-[#FAF5EA] hover:bg-[#43372C] transition"
             >
               Today
             </button>
@@ -152,15 +130,15 @@ export function JournalShell() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open settings"
-              className="w-7 h-7 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center text-[#5A4C3E] hover:border-[#8D7B68]"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#6B5B4B] hover:bg-[#EFE6D5] transition"
             >
-              <Settings2 className="w-3.5 h-3.5" />
+              <Settings2 className="w-4 h-4" />
             </button>
           </div>
         </header>
 
-        {/* Single Scrollable Page Area */}
-        <main className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden pl-2">
+        {/* Scrollable Page Content */}
+        <main className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
           {!hydrated ? (
             <div className="flex h-full items-center justify-center p-6">
               <p className="font-hand text-2xl text-[#766859]">Loading...</p>
@@ -180,12 +158,18 @@ export function JournalShell() {
           )}
         </main>
 
-        {/* Pinned Bottom Tab Bar */}
+        {/* Clean Flat Bottom Tab Bar */}
         <nav
           aria-label="Pages"
-          className="relative z-20 shrink-0 border-t border-[#E4D9C3] bg-[#F5EDE0]/95 pl-3 pr-2 py-1.5"
+          className="relative z-20 shrink-0 border-t border-[#E8DEC9] bg-[#FAF5EA]/95 px-2 py-1"
         >
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <div
+            className={
+              tabs.length <= 5
+                ? "grid grid-cols-5 gap-1"
+                : "flex items-center gap-1 overflow-x-auto no-scrollbar"
+            }
+          >
             {tabs.map((tab) => {
               const active = currentPage === tab.id;
               return (
@@ -194,10 +178,10 @@ export function JournalShell() {
                   type="button"
                   onClick={() => setPage(tab.id)}
                   className={[
-                    "shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition",
+                    "shrink-0 flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 px-2 text-[10px] font-bold transition",
                     active
-                      ? "bg-[#2F261E] text-[#FAF5EA] shadow-xs"
-                      : "bg-[#FFFDF7]/85 text-[#5A4C3E] border border-[#DFD2BA] hover:border-[#A8967E]",
+                      ? "text-[#2F261E] bg-[#EFE5D2]"
+                      : "text-[#8A7865] hover:text-[#4D3F32]",
                   ].join(" ")}
                 >
                   {tab.icon}

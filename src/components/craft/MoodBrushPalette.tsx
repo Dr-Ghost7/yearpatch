@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Eraser, Hand, Paintbrush } from "lucide-react";
+import { Eraser, PenLine } from "lucide-react";
 import { ERASER_BRUSH_ID } from "@/components/craft/useHandPainter";
 import { useJournalStore } from "@/store/useJournalStore";
 
@@ -10,31 +10,18 @@ export function MoodBrushPalette() {
   const activeBrushMoodId = useJournalStore((s) => s.activeBrushMoodId);
   const setActiveBrushMoodId = useJournalStore((s) => s.setActiveBrushMoodId);
 
-  const activeMood = moods.find((m) => m.id === activeBrushMoodId);
-
   return (
-    <div className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7] p-2 space-y-1.5">
+    <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#6B5B4B]">
-          {activeBrushMoodId === ERASER_BRUSH_ID ? (
-            <>
-              <Eraser className="w-3 h-3 text-[#9E4F4F]" />
-              Eraser — swipe squares to clear
-            </>
-          ) : activeMood ? (
-            <>
-              <Paintbrush className="w-3 h-3 text-[#C85A32]" />
-              Paint: {activeMood.label} (draw in squares)
-            </>
-          ) : (
-            <>
-              <Hand className="w-3 h-3 text-[#5A4C3E]" />
-              Tap any square to add notes &amp; sky
-            </>
-          )}
+        <span className="text-[11px] text-[#766859]">
+          {activeBrushMoodId === ERASER_BRUSH_ID
+            ? "Drag or tap squares to erase"
+            : activeBrushMoodId
+              ? "Pick a color, then paint inside squares"
+              : "Tap any square to add notes"}
         </span>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() =>
@@ -44,13 +31,13 @@ export function MoodBrushPalette() {
             }
             aria-label="Eraser"
             className={[
-              "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold transition",
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
               activeBrushMoodId === ERASER_BRUSH_ID
-                ? "border-[#9E4F4F] bg-[#FCEAEA] text-[#9E4F4F]"
-                : "border-[#D8CBB4] bg-[#FAF5EA] text-[#5A4C3E]",
+                ? "bg-[#FCEAEA] text-[#9E4F4F]"
+                : "text-[#766859] hover:bg-[#EFE6D5]",
             ].join(" ")}
           >
-            <Eraser className="w-2.5 h-2.5" />
+            <Eraser className="w-3 h-3" />
             Erase
           </button>
 
@@ -58,18 +45,20 @@ export function MoodBrushPalette() {
             type="button"
             onClick={() => setActiveBrushMoodId(null)}
             className={[
-              "rounded-md border px-2 py-0.5 text-[10px] font-bold transition",
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
               activeBrushMoodId === null
-                ? "border-[#2F261E] bg-[#2F261E] text-[#FAF5EA]"
-                : "border-[#D8CBB4] bg-[#FAF5EA] text-[#5A4C3E]",
+                ? "bg-[#2F261E] text-[#FAF5EA]"
+                : "text-[#766859] hover:bg-[#EFE6D5]",
             ].join(" ")}
           >
-            Edit Day
+            <PenLine className="w-3 h-3" />
+            Edit
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-1">
+      {/* Simple Color Key */}
+      <div className="grid grid-cols-3 gap-x-2 gap-y-1">
         {moods.map((mood) => {
           const selected = activeBrushMoodId === mood.id;
           return (
@@ -78,17 +67,17 @@ export function MoodBrushPalette() {
               type="button"
               onClick={() => setActiveBrushMoodId(mood.id)}
               className={[
-                "flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-bold transition",
+                "flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] transition text-left",
                 selected
-                  ? "border-[#2F261E] bg-[#FFF4E0] ring-1 ring-[#2F261E]"
-                  : "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#9E8B76]",
+                  ? "bg-[#EFE5D2] font-bold text-[#2F261E] ring-1 ring-[#2F261E]/70"
+                  : "font-medium text-[#4D3F32] hover:bg-[#F3EBD9]",
               ].join(" ")}
             >
               <span
                 style={{ backgroundColor: mood.color }}
-                className="w-3 h-3 rounded-sm border border-[#2F261E]/25 shrink-0"
+                className="w-3 h-3 rounded-[3px] shrink-0"
               />
-              <span className="text-[#2F261E] truncate">{mood.label}</span>
+              <span className="truncate">{mood.label}</span>
             </button>
           );
         })}

@@ -101,8 +101,8 @@ export function createDefaultSettings(year = new Date().getFullYear()): JournalS
     patternAccessibilityMode: false,
     moods: DEFAULT_MOODS.map((m) => ({ ...m })),
     optionalPages: {
-      energy: true,
-      focus: true,
+      energy: false,
+      focus: false,
       media: true,
       highlights: true,
     },

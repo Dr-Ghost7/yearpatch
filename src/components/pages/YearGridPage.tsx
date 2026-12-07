@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { MoodBrushPalette } from "@/components/craft/MoodBrushPalette";
 import { ScribbleBlock } from "@/components/craft/ScribbleBlock";
 import { useHandPainter } from "@/components/craft/useHandPainter";
@@ -18,8 +18,6 @@ export function YearGridPage() {
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
   const justScribbledDates = useJournalStore((s) => s.justScribbledDates);
 
-  const [showWeatherLayer, setShowWeatherLayer] = useState(false);
-
   const { liveStroke, bindPointerHandlers } = useHandPainter(activeBrushMoodId);
 
   const todayKey = getLocalTodayKey();
@@ -34,37 +32,15 @@ export function YearGridPage() {
   );
 
   return (
-    <div className="p-2.5 pb-3 space-y-2">
-      {/* Simple Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2">
-          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
-            {settings.activeYear} in Pixels
-          </h2>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowWeatherLayer((v) => !v)}
-          className={[
-            "rounded-full border px-2 py-0.5 text-[10px] font-semibold transition",
-            showWeatherLayer
-              ? "border-[#6C8EAD] bg-[#6C8EAD]/15 text-[#2F261E]"
-              : "border-[#D8CBB4] text-[#8A7865]",
-          ].join(" ")}
-        >
-          Sky {showWeatherLayer ? "On" : "Off"}
-        </button>
-      </div>
-
-      {/* Color Key & Marker Picker */}
+    <div className="px-3 py-2.5 space-y-2.5">
+      {/* Simple Color Key */}
       <MoodBrushPalette />
 
-      {/* Clean 12x31 Hand-Paintable Grid */}
+      {/* Direct Paper 12x31 Grid (no extra wrapper box) */}
       <div
         {...bindPointerHandlers}
         className={[
-          "rounded-xl border border-[#D8CBB4] bg-[#FFFDF8]/90 p-1.5 shadow-inner select-none",
+          "select-none",
           activeBrushMoodId ? "touch-none cursor-crosshair" : "",
         ].join(" ")}
       >
@@ -73,7 +49,7 @@ export function YearGridPage() {
           {MONTH_SHORT_NAMES.map((m, idx) => (
             <div
               key={idx}
-              className="text-center font-hand text-xs font-bold text-[#5A4C3E] leading-none"
+              className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
             >
               {m}
             </div>
@@ -86,7 +62,7 @@ export function YearGridPage() {
               key={rowIdx}
               className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
             >
-              <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#8A7865] leading-none">
+              <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
                 {rowIdx + 1}
               </span>
               {row.map((dateKey, colIdx) => {
@@ -94,7 +70,7 @@ export function YearGridPage() {
                   return (
                     <div
                       key={`empty-${rowIdx}-${colIdx}`}
-                      className="h-[15px] rounded-[3px] bg-[#ECE2CE]/40"
+                      className="h-[15px] rounded-[2px] bg-[#EAE0CC]/35"
                     />
                   );
                 }
@@ -114,8 +90,8 @@ export function YearGridPage() {
                       isToday={dateKey === todayKey}
                       justScribbledTimestamp={justScribbledDates[dateKey]}
                       size="compact"
-                      showWeatherLayer={showWeatherLayer}
-                      showMediaLayer={showWeatherLayer && settings.optionalPages.media}
+                      showWeatherLayer={false}
+                      showMediaLayer={false}
                       showEnergyDot={false}
                       onClick={() => {
                         if (activeBrushMoodId) return;

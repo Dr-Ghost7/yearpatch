@@ -1,7 +1,5 @@
 import {
   createDefaultSettings,
-  createStarterSampleEntries,
-  DEFAULT_DECORATIONS,
 } from "@/lib/defaults";
 import { isValidDateKey, seedFromDateKey } from "@/lib/dateGrid";
 import type {
@@ -46,8 +44,8 @@ export async function loadJournalFromIndexedDB(): Promise<PersistedJournalState>
   if (!hasIndexedDB()) {
     return {
       settings: createDefaultSettings(),
-      entries: createStarterSampleEntries(),
-      decorations: [...DEFAULT_DECORATIONS],
+      entries: {},
+      decorations: [],
       initialized: true,
     };
   }
@@ -68,8 +66,8 @@ export async function loadJournalFromIndexedDB(): Promise<PersistedJournalState>
 
     const starter: PersistedJournalState = {
       settings: createDefaultSettings(),
-      entries: createStarterSampleEntries(),
-      decorations: [...DEFAULT_DECORATIONS],
+      entries: {},
+      decorations: [],
       initialized: true,
     };
     await saveJournalToIndexedDB(starter);

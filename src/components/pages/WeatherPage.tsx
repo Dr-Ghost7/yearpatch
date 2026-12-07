@@ -29,29 +29,20 @@ export function WeatherPage() {
   }, [entries, settings.activeYear]);
 
   return (
-    <div className="p-2.5 pb-4 space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
-          Weather • {settings.activeYear}
-        </h2>
-        <span className="text-[11px] text-[#766859]">
-          {activeWeatherBrush ? "Tap days to stamp" : "Tap a day to edit"}
-        </span>
-      </div>
-
-      {/* Wrapped Weather Picker */}
-      <div className="rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] p-2 flex flex-wrap gap-1">
+    <div className="px-3 py-2.5 space-y-2">
+      {/* Simple Weather Picker */}
+      <div className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           onClick={() => setActiveWeatherBrush(null)}
           className={[
-            "rounded-lg border px-2 py-1 text-[11px] font-bold transition",
+            "rounded-md px-2 py-1 text-[11px] font-semibold transition",
             activeWeatherBrush === null
-              ? "border-[#2F261E] bg-[#2F261E] text-[#FAF5EA]"
-              : "border-[#D8CBB4] bg-[#FAF5EA] text-[#5A4C3E]",
+              ? "bg-[#2F261E] text-[#FAF5EA]"
+              : "text-[#6B5B4B] hover:bg-[#EFE6D5]",
           ].join(" ")}
         >
-          Tap Day
+          Edit
         </button>
         {WEATHER_OPTIONS.map((w) => {
           const active = activeWeatherBrush === w.id;
@@ -61,10 +52,10 @@ export function WeatherPage() {
               type="button"
               onClick={() => setActiveWeatherBrush(active ? null : w.id)}
               className={[
-                "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition",
+                "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition",
                 active
-                  ? "border-[#2F261E] bg-[#FFF4E0] ring-1 ring-[#2F261E]"
-                  : "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#9E8B76]",
+                  ? "bg-[#EFE5D2] font-bold text-[#2F261E] ring-1 ring-[#2F261E]/70"
+                  : "font-medium text-[#5A4C3E] hover:bg-[#F3EBD9]",
               ].join(" ")}
             >
               <span style={{ color: w.color }}>
@@ -79,14 +70,14 @@ export function WeatherPage() {
         })}
       </div>
 
-      {/* Compact 12x31 Weather Pixel Grid */}
-      <div className="rounded-xl border border-[#D8CBB4] bg-[#FFFDF8]/90 p-1.5 shadow-inner">
+      {/* Direct Paper 12x31 Weather Grid */}
+      <div>
         <div className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
           <div />
           {MONTH_SHORT_NAMES.map((m, idx) => (
             <div
               key={idx}
-              className="text-center font-hand text-xs font-bold text-[#5A4C3E] leading-none"
+              className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
             >
               {m}
             </div>
@@ -99,7 +90,7 @@ export function WeatherPage() {
               key={rowIdx}
               className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
             >
-              <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#8A7865] leading-none">
+              <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
                 {rowIdx + 1}
               </span>
               {row.map((dateKey, colIdx) => {
@@ -107,7 +98,7 @@ export function WeatherPage() {
                   return (
                     <div
                       key={`w-empty-${rowIdx}-${colIdx}`}
-                      className="h-[15px] rounded-[3px] bg-[#ECE2CE]/40"
+                      className="h-[15px] rounded-[2px] bg-[#EAE0CC]/35"
                     />
                   );
                 }
@@ -132,10 +123,10 @@ export function WeatherPage() {
                       backgroundColor: meta ? `${meta.color}24` : undefined,
                     }}
                     className={[
-                      "h-[15px] rounded-[3px] border flex items-center justify-center transition active:scale-90",
+                      "h-[15px] rounded-[2px] border flex items-center justify-center transition active:scale-90",
                       meta
                         ? "border-[#5D4C3B]/35"
-                        : "border-[#D4C7AF]/60 bg-[#FFFDF8]/70 hover:border-[#8D7B68]",
+                        : "border-[#D4C7AF]/65 bg-[#FFFDF8]/80 hover:border-[#8D7B68]",
                       dateKey === todayKey ? "ring-1 ring-[#C85A32]" : "",
                     ].join(" ")}
                   >
