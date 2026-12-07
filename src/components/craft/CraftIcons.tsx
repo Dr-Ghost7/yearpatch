@@ -116,12 +116,27 @@ export function BatteryFillIcon({
 export function StickerArtwork({
   stickerId,
   color,
+  imageSrc,
+  name,
 }: {
   stickerId: string;
   color: string;
+  imageSrc?: string;
+  name?: string;
 }) {
+  if (imageSrc) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={imageSrc}
+        alt={name ?? "Sticker"}
+        className="w-11 h-11 object-contain drop-shadow-sm pointer-events-none"
+      />
+    );
+  }
+
   return (
-    <svg viewBox="0 0 48 48" className="w-11 h-11 drop-shadow-sm">
+    <svg viewBox="0 0 48 48" className="w-11 h-11 drop-shadow-sm pointer-events-none">
       <circle cx="24" cy="24" r="21" fill="#FFFDF7" stroke="#E0D5BE" strokeWidth="1.5" />
       <circle
         cx="24"
@@ -142,6 +157,27 @@ export function StickerArtwork({
           strokeLinejoin="round"
         />
       )}
+      {stickerId === "sticker-first-pixel" && (
+        <rect
+          x="16"
+          y="16"
+          width="16"
+          height="16"
+          rx="3"
+          fill={color}
+          stroke="#2F261E"
+          strokeWidth="1.5"
+        />
+      )}
+      {stickerId === "sticker-three-streak" && (
+        <path
+          d="M26 12 L17 26 H24 L22 36 L31 22 H24 Z"
+          fill={color}
+          stroke="#2F261E"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      )}
       {stickerId === "sticker-first-week" && (
         <g stroke="#2F261E" strokeWidth="1.4" fill={color}>
           <circle cx="17" cy="24" r="3" />
@@ -150,6 +186,16 @@ export function StickerArtwork({
           <circle cx="24" cy="30" r="3" />
         </g>
       )}
+      {stickerId === "sticker-half-month" && (
+        <circle
+          cx="24"
+          cy="24"
+          r="9"
+          fill={color}
+          stroke="#2F261E"
+          strokeWidth="1.4"
+        />
+      )}
       {stickerId === "sticker-first-month" && (
         <path
           d="M27 14 A10 10 0 1 0 34 31 A8 8 0 1 1 27 14 Z"
@@ -157,6 +203,15 @@ export function StickerArtwork({
           stroke="#2F261E"
           strokeWidth="1.4"
         />
+      )}
+      {stickerId === "sticker-sky-watcher" && (
+        <g stroke="#2F261E" strokeWidth="1.4">
+          <circle cx="20" cy="20" r="4" fill="#F4A261" />
+          <path
+            d="M19 30 H32 A4 4 0 0 0 32 22 A5.5 5.5 0 0 0 21 21 A4.5 4.5 0 0 0 19 30 Z"
+            fill={color}
+          />
+        </g>
       )}
       {stickerId === "sticker-rainy-cozy" && (
         <g stroke="#2F261E" strokeWidth="1.4" strokeLinecap="round">
@@ -170,6 +225,36 @@ export function StickerArtwork({
           <rect x="14" y="16" width="20" height="16" rx="2" fill={color} />
           <path d="M21 20 L29 24 L21 28 Z" fill="#FFFDF7" />
         </g>
+      )}
+      {stickerId === "sticker-note-keeper" && (
+        <g stroke="#2F261E" strokeWidth="1.4" strokeLinecap="round">
+          <path d="M16 32 L20 20 L31 14 L34 17 L23 28 Z" fill={color} />
+          <line x1="15" y1="34" x2="32" y2="34" />
+        </g>
+      )}
+      {stickerId === "sticker-weekend" && (
+        <g stroke="#2F261E" strokeWidth="1.4" strokeLinecap="round">
+          <path d="M24 34 V24" />
+          <path d="M24 25 C19 25 16 21 16 17 C20 17 23 20 24 25 Z" fill={color} />
+          <path d="M24 23 C29 23 32 19 32 15 C28 15 25 18 24 23 Z" fill={color} />
+        </g>
+      )}
+      {stickerId === "sticker-palette" && (
+        <g stroke="#2F261E" strokeWidth="1.2">
+          <circle cx="19" cy="20" r="3.5" fill="#F4A261" />
+          <circle cx="29" cy="20" r="3.5" fill="#8AB17D" />
+          <circle cx="19" cy="29" r="3.5" fill="#6C8EAD" />
+          <circle cx="29" cy="29" r="3.5" fill="#E07A8B" />
+        </g>
+      )}
+      {stickerId === "sticker-cover-artist" && (
+        <path
+          d="M14 27 Q20 15 24 24 T34 19"
+          fill="none"
+          stroke={color}
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
       )}
       {stickerId === "sticker-rainbow" && (
         <g fill="none" strokeWidth="2.4" strokeLinecap="round">

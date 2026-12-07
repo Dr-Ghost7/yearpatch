@@ -112,6 +112,7 @@ export interface PlacedDecoration {
 }
 
 export type CoverThemeId = "kraft" | "sage" | "rose" | "navy";
+export type ThemeMode = "light" | "dark";
 
 export interface JournalSettings {
   title: string;
@@ -119,6 +120,7 @@ export interface JournalSettings {
   activeYear: number;
   coverTheme?: CoverThemeId;
   coverDoodle?: [number, number][][];
+  themeMode?: ThemeMode;
   patternAccessibilityMode: boolean;
   moods: MoodOption[]; // 5-6 items
   optionalPages: OptionalPagesEnabled;

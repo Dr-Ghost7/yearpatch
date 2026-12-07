@@ -99,13 +99,6 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
         </button>
       </div>
 
-      {/* Decoration Drawer right at top so it's immediately visible */}
-      {decorateMode && (
-        <div className="relative z-30">
-          <DecorationDrawer pageKey={pageKey} />
-        </div>
-      )}
-
       {/* 12 Months Strip */}
       <div className="relative z-10 grid grid-cols-6 gap-1">
         {MONTH_ABBR_NAMES.map((abbr, idx) => {
@@ -221,6 +214,12 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
           </span>
         )}
       </div>
+
+      {decorateMode && (
+        <div className="sticky bottom-2 z-30">
+          <DecorationDrawer pageKey={pageKey} />
+        </div>
+      )}
     </div>
   );
 }

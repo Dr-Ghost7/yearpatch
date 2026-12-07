@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { RotateCw, X } from "lucide-react";
+import { Lock, RotateCw, X } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
 import { STICKER_CATALOG, WASHI_TAPES } from "@/lib/stickers";
 import { useJournalStore } from "@/store/useJournalStore";
@@ -9,6 +9,17 @@ import type { PlacedDecoration } from "@/types/journal";
 
 function WashiStripGraphic({ assetId }: { assetId: string }) {
   const tape = WASHI_TAPES.find((t) => t.id === assetId) ?? WASHI_TAPES[0];
+
+  if (tape.imageSrc) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={tape.imageSrc}
+        alt={tape.name}
+        className="w-24 h-6 object-contain drop-shadow-xs pointer-events-none"
+      />
+    );
+  }
 
   const bgStyle: React.CSSProperties = (() => {
     switch (tape.pattern) {
@@ -47,7 +58,7 @@ function WashiStripGraphic({ assetId }: { assetId: string }) {
   return (
     <div
       style={bgStyle}
-      className="washi-tape w-24 h-6 opacity-90 border-y border-[#8A755E]/20"
+      className="washi-tape w-24 h-6 opacity-90 border-y border-[#8A755E]/20 pointer-events-none"
     />
   );
 }
@@ -106,7 +117,7 @@ export function DecorationLayer({
             className={[
               "absolute select-none touch-none",
               decorateMode
-                ? "pointer-events-auto cursor-grab active:cursor-grabbing ring-1 ring-dashed ring-[#C85A32]/80 rounded-lg p-1 bg-[#FAF5EA]/25"
+                ? "pointer-events-auto cursor-grab active:cursor-grabbing ring-1 ring-dashed ring-[#C85A32]/85 rounded-lg p-1 bg-[#FAF5EA]/35"
                 : "pointer-events-none",
             ].join(" ")}
           >
@@ -116,6 +127,8 @@ export function DecorationLayer({
               <StickerArtwork
                 stickerId={dec.assetId}
                 color={stickerDef?.color ?? "#F4A261"}
+                imageSrc={stickerDef?.imageSrc}
+                name={stickerDef?.name}
               />
             )}
             {decorateMode && (
@@ -153,33 +166,67 @@ export function DecorationLayer({
   );
 }
 
+/**
+ * Compact bottom-docked tray so the entire canvas above stays unobstructed
+ * while placing and dragging stickers or washi tape.
+ */
 export function DecorationDrawer({ pageKey }: { pageKey: string }) {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
   const addDecoration = useJournalStore((s) => s.addDecoration);
 
-  const unlockedStickers = STICKER_CATALOG.map((sticker) => ({
+  const [tab, setTab] = useState<"stickers" | "washi">("stickers");
+
+  const ctx = {
+    year: settings.activeYear,
+    entries,
+    moods: settings.moods,
+    settings,
+  };
+
+  const stickersWithStatus = STICKER_CATALOG.map((sticker) => ({
     ...sticker,
-    unlocked: sticker.isUnlocked({
-      year: settings.activeYear,
-      entries,
-      moods: settings.moods,
-    }),
+    unlocked: sticker.isUnlocked(ctx),
+    progress: sticker.getProgress ? sticker.getProgress(ctx) : undefined,
   }));
 
+  const unlockedCount = stickersWithStatus.filter((s) => s.unlocked).length;
+
   return (
-    <div className="rounded-xl border border-[#CBBBA0] bg-[#FFFDF7]/98 p-2.5 shadow-lg max-h-[225px] overflow-y-auto space-y-2.5">
-      <div className="flex items-center justify-between">
-        <p className="text-[11px] font-bold text-[#2F261E]">
-          Tap to place, then drag or tilt on the page
-        </p>
+    <div className="rounded-2xl border border-[#CBBBA0] bg-[#FFFDF7]/98 p-2.5 shadow-xl space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5">
+          <button
+            type="button"
+            onClick={() => setTab("stickers")}
+            className={[
+              "rounded-md px-2.5 py-1 text-[11px] font-bold transition",
+              tab === "stickers"
+                ? "bg-[#2F261E] text-[#FAF5EA]"
+                : "text-[#6B5B4B]",
+            ].join(" ")}
+          >
+            Stickers ({unlockedCount}/{STICKER_CATALOG.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("washi")}
+            className={[
+              "rounded-md px-2.5 py-1 text-[11px] font-bold transition",
+              tab === "washi" ? "bg-[#2F261E] text-[#FAF5EA]" : "text-[#6B5B4B]",
+            ].join(" ")}
+          >
+            Washi ({WASHI_TAPES.length})
+          </button>
+        </div>
+
+        <span className="text-[10px] text-[#766859] truncate">
+          Tap to place • Drag above
+        </span>
       </div>
 
-      <div>
-        <p className="text-[10px] uppercase tracking-wider font-semibold text-[#766859] mb-1">
-          Washi Tape
-        </p>
-        <div className="flex flex-wrap gap-1.5">
+      {tab === "washi" ? (
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {WASHI_TAPES.map((tape) => (
             <button
               key={tape.id}
@@ -190,25 +237,20 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
                   kind: "washi",
                   assetId: tape.id,
                   x: 34 + Math.random() * 32,
-                  y: 26 + Math.random() * 30,
+                  y: 22 + Math.random() * 24,
                   rotation: Math.round((Math.random() - 0.5) * 14),
                 })
               }
-              className="flex flex-col items-center gap-0.5 rounded-lg border border-[#E4D9C3] bg-[#FAF5EA] px-1.5 py-1 hover:border-[#B69F83] active:scale-95"
+              className="shrink-0 flex flex-col items-center gap-1 rounded-xl border border-[#E4D9C3] bg-[#FAF5EA] px-2 py-1.5 hover:border-[#B69F83] active:scale-95"
             >
               <WashiStripGraphic assetId={tape.id} />
-              <span className="text-[9px] font-semibold text-[#5A4C3E]">{tape.name}</span>
+              <span className="text-[10px] font-semibold text-[#5A4C3E]">{tape.name}</span>
             </button>
           ))}
         </div>
-      </div>
-
-      <div>
-        <p className="text-[10px] uppercase tracking-wider font-semibold text-[#766859] mb-1">
-          Stickers
-        </p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {unlockedStickers.map((st) => (
+      ) : (
+        <div className="flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {stickersWithStatus.map((st) => (
             <button
               key={st.id}
               type="button"
@@ -219,29 +261,43 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
                   kind: "sticker",
                   assetId: st.id,
                   x: 32 + Math.random() * 36,
-                  y: 26 + Math.random() * 32,
+                  y: 22 + Math.random() * 26,
                   rotation: Math.round((Math.random() - 0.5) * 18),
                 })
               }
               title={st.description}
               className={[
-                "flex flex-col items-center text-center rounded-lg border p-1.5 transition",
+                "shrink-0 w-[86px] flex flex-col items-center justify-between text-center rounded-xl border p-1.5 transition relative",
                 st.unlocked
                   ? "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#B69F83] active:scale-95"
-                  : "border-dashed border-[#D8CBB4] bg-[#F4EDE0]/60 opacity-55 cursor-not-allowed",
+                  : "border-dashed border-[#D8CBB4] bg-[#F4EDE0]/70 opacity-65 cursor-not-allowed",
               ].join(" ")}
             >
-              <StickerArtwork stickerId={st.id} color={st.color} />
-              <span className="text-[10px] font-bold text-[#2F261E] leading-tight">
+              {!st.unlocked && (
+                <span className="absolute top-1 right-1 text-[#8A7865]">
+                  <Lock className="w-2.5 h-2.5" />
+                </span>
+              )}
+              <StickerArtwork
+                stickerId={st.id}
+                color={st.color}
+                imageSrc={st.imageSrc}
+                name={st.name}
+              />
+              <span className="text-[10px] font-bold text-[#2F261E] leading-tight mt-0.5">
                 {st.name}
               </span>
               <span className="text-[9px] text-[#766859] leading-tight mt-0.5">
-                {st.unlocked ? "Tap to stick" : st.description}
+                {st.unlocked
+                  ? "Tap to stick"
+                  : st.progress
+                    ? `${st.description} (${st.progress})`
+                    : st.description}
               </span>
             </button>
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 }

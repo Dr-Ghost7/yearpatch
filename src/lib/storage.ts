@@ -191,6 +191,7 @@ export function parseAndValidateJournalImport(
     coverDoodle: Array.isArray(rawSettings.coverDoodle)
       ? (rawSettings.coverDoodle as [number, number][][])
       : undefined,
+    themeMode: rawSettings.themeMode === "dark" ? "dark" : "light",
     patternAccessibilityMode: Boolean(rawSettings.patternAccessibilityMode),
     moods,
     optionalPages:

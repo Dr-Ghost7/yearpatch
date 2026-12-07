@@ -37,6 +37,67 @@ body {
   background-size: 16px 16px;
 }
 
+/* Cozy Evening / Dark Notebook Mode */
+.theme-dark {
+  --paper-cream: #1f1b17;
+  --paper-warm: #29231e;
+  --paper-line: #3d342b;
+  --ink-primary: #efe6d8;
+  --ink-muted: #b8aa98;
+  filter: none;
+}
+
+.theme-dark .paper-surface,
+.theme-dark.paper-surface {
+  background-color: #1f1b17;
+  background-image: radial-gradient(circle, rgba(220, 204, 178, 0.14) 1px, transparent 1px);
+  color: #efe6d8;
+}
+
+.theme-dark {
+  color: #efe6d8;
+  border-color: #3d342b;
+}
+
+.theme-dark [class*="bg-[#FAF5EA]"],
+.theme-dark [class*="bg-[#FFFDF7]"],
+.theme-dark [class*="bg-[#FFFDF8]"],
+.theme-dark [class*="bg-[#FFFDF9]"] {
+  background-color: #27211c !important;
+  color: #efe6d8;
+}
+
+.theme-dark [class*="bg-[#EFE5D2]"],
+.theme-dark [class*="bg-[#EFE6D5]"],
+.theme-dark [class*="bg-[#F5EDE0]"],
+.theme-dark [class*="bg-[#F3EBD9]"],
+.theme-dark [class*="bg-[#F4EDE0]"] {
+  background-color: #332b24 !important;
+}
+
+.theme-dark [class*="text-[#2F261E]"],
+.theme-dark [class*="text-[#4D3F32]"],
+.theme-dark [class*="text-[#5A4C3E]"] {
+  color: #efe6d8 !important;
+}
+
+.theme-dark [class*="text-[#6B5B4B]"],
+.theme-dark [class*="text-[#766859]"],
+.theme-dark [class*="text-[#8A7865]"],
+.theme-dark [class*="text-[#9A8A78]"] {
+  color: #b7a896 !important;
+}
+
+.theme-dark [class*="border-[#E8DEC9]"],
+.theme-dark [class*="border-[#E4D9C3]"],
+.theme-dark [class*="border-[#DDD0B8]"],
+.theme-dark [class*="border-[#D8CBB4]"],
+.theme-dark [class*="border-[#D6C9B2]"],
+.theme-dark [class*="border-[#D4C5AC]"],
+.theme-dark [class*="border-[#CBBBA0]"] {
+  border-color: #41372e !important;
+}
+
 /* Subtle stitched notebook spine along the left edge */
 .notebook-spine {
   background-image: repeating-linear-gradient(

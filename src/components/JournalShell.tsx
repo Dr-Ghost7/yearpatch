@@ -132,6 +132,7 @@ export function JournalShell() {
   const activeCustomTracker = settings.customTrackers.find(
     (t) => t.id === currentPage && t.enabled
   );
+  const isDark = settings.themeMode === "dark";
 
   const isExtraActive = extraAddons.some((e) => e.id === currentPage);
   const gridColsClass =
@@ -144,8 +145,18 @@ export function JournalShell() {
           : "grid-cols-5";
 
   return (
-    <div className="h-[100dvh] w-full flex justify-center sm:items-center sm:py-3 sm:px-3 overflow-hidden">
-      <div className="relative w-full max-w-[430px] h-full sm:h-[820px] sm:max-h-[94dvh] flex flex-col paper-surface sm:rounded-[26px] sm:border sm:border-[#D6C9B2] sm:shadow-[0_20px_50px_rgba(47,38,30,0.16)] overflow-hidden">
+    <div
+      className={[
+        "h-[100dvh] w-full flex justify-center sm:items-center sm:py-3 sm:px-3 overflow-hidden transition-colors",
+        isDark ? "bg-[#14110e]" : "",
+      ].join(" ")}
+    >
+      <div
+        className={[
+          "relative w-full max-w-[430px] h-full sm:h-[820px] sm:max-h-[94dvh] flex flex-col paper-surface sm:rounded-[26px] sm:border sm:border-[#D6C9B2] sm:shadow-[0_20px_50px_rgba(47,38,30,0.16)] overflow-hidden",
+          isDark ? "theme-dark" : "",
+        ].join(" ")}
+      >
         {/* Clean Top Header */}
         <header className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[#E8DEC9]">
           <button

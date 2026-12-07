@@ -11,6 +11,8 @@ import {
 describe("journal JSON import/export and IndexedDB persistence", () => {
   it("roundtrips exported JSON cleanly", () => {
     const settings = createDefaultSettings(2026);
+    settings.themeMode = "dark";
+    settings.coverTheme = "sage";
     const json = serializeJournalExport({
       settings,
       entries: {
@@ -52,6 +54,8 @@ describe("journal JSON import/export and IndexedDB persistence", () => {
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
       expect(parsed.warnings).toHaveLength(0);
+      expect(parsed.payload.settings.themeMode).toBe("dark");
+      expect(parsed.payload.settings.coverTheme).toBe("sage");
       expect(parsed.payload.entries["2026-05-12"]?.media?.title).toBe("Mushishi");
       expect(parsed.payload.entries["2026-05-12"]?.media?.imageUrl).toBe(
         "https://cdn.myanimelist.net/images/anime/2/73862.jpg"

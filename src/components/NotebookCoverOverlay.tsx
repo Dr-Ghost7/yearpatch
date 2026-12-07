@@ -183,15 +183,8 @@ export function NotebookCoverOverlay() {
         )}
       </div>
 
-      {/* Optional Stickers Drawer right at top */}
-      {decorateMode && (
-        <div className="relative z-30 mt-2">
-          <DecorationDrawer pageKey="cover" />
-        </div>
-      )}
-
       {/* Centered Bookplate + Interactive Cover Doodle Pad */}
-      <div className="relative z-10 my-auto mx-auto w-full max-w-[270px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-5 py-6 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2.5">
+      <div className="relative z-10 my-auto mx-auto w-full max-w-[270px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-5 py-5 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2">
         <div className="absolute inset-2 rounded-lg border border-dashed border-[#DFD2BA] pointer-events-none" />
 
         <p className="relative text-[10px] uppercase tracking-[0.22em] font-bold text-[#8A7865]">
@@ -287,31 +280,37 @@ export function NotebookCoverOverlay() {
         </div>
       </div>
 
-      {/* Bottom Cover Theme Color Swatches */}
-      <div className="relative z-30 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 rounded-full bg-[#FAF5EA]/85 px-2.5 py-1">
-          <span className="text-[10px] font-semibold text-[#6B5B4B]">Cover:</span>
-          {(Object.keys(COVER_THEMES) as CoverThemeId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => updateSettings({ coverTheme: id })}
-              aria-label={`${COVER_THEMES[id].label} cover`}
-              style={{ backgroundColor: COVER_THEMES[id].swatch }}
-              className={[
-                "w-4 h-4 rounded-full border transition",
-                activeThemeId === id
-                  ? "border-[#2F261E] ring-1 ring-[#2F261E] scale-110"
-                  : "border-[#2F261E]/25",
-              ].join(" ")}
-            />
-          ))}
+      {/* Bottom: Stickers Tray when decorating, otherwise Cover Color Swatches */}
+      {decorateMode ? (
+        <div className="relative z-30">
+          <DecorationDrawer pageKey="cover" />
         </div>
+      ) : (
+        <div className="relative z-30 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 rounded-full bg-[#FAF5EA]/85 px-2.5 py-1">
+            <span className="text-[10px] font-semibold text-[#6B5B4B]">Cover:</span>
+            {(Object.keys(COVER_THEMES) as CoverThemeId[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => updateSettings({ coverTheme: id })}
+                aria-label={`${COVER_THEMES[id].label} cover`}
+                style={{ backgroundColor: COVER_THEMES[id].swatch }}
+                className={[
+                  "w-4 h-4 rounded-full border transition",
+                  activeThemeId === id
+                    ? "border-[#2F261E] ring-1 ring-[#2F261E] scale-110"
+                    : "border-[#2F261E]/25",
+                ].join(" ")}
+              />
+            ))}
+          </div>
 
-        <span className="text-[10px] font-medium text-[#5A4C3E] pr-4">
-          Private on device
-        </span>
-      </div>
+          <span className="text-[10px] font-medium text-[#5A4C3E] pr-4">
+            Private on device
+          </span>
+        </div>
+      )}
     </div>
   );
 }

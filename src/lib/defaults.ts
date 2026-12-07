@@ -99,6 +99,7 @@ export function createDefaultSettings(year = new Date().getFullYear()): JournalS
     ownerName: "My Journal",
     activeYear: year,
     coverTheme: "kraft",
+    themeMode: "light",
     patternAccessibilityMode: false,
     moods: DEFAULT_MOODS.map((m) => ({ ...m })),
     optionalPages: {
@@ -114,26 +115,7 @@ export function createDefaultSettings(year = new Date().getFullYear()): JournalS
   };
 }
 
-export const DEFAULT_DECORATIONS: PlacedDecoration[] = [
-  {
-    id: "dec-cover-washi-1",
-    pageKey: "cover",
-    kind: "washi",
-    assetId: "washi-gingham",
-    x: 50,
-    y: 12,
-    rotation: -2,
-  },
-  {
-    id: "dec-cover-sticker-1",
-    pageKey: "cover",
-    kind: "sticker",
-    assetId: "sticker-first-day",
-    x: 84,
-    y: 17,
-    rotation: 8,
-  },
-];
+export const DEFAULT_DECORATIONS: PlacedDecoration[] = [];
 
 /**
  * Creates a small sample of entries around today so the app isn't completely empty on first load.

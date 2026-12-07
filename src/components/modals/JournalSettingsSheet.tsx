@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Download, Eye, RotateCcw, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Download, Eye, Moon, RotateCcw, Sparkles, Sun, Trash2, Upload, X } from "lucide-react";
 import { PATTERN_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { OptionalPagesEnabled, PatternId } from "@/types/journal";
@@ -89,11 +89,34 @@ export function JournalSettingsSheet({
 
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 pt-3 pb-8 space-y-5">
 
-        {/* Cover Details */}
+        {/* Cover Details & Theme */}
         <section className="space-y-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A4C3E]">
-            Cover &amp; Year
-          </h4>
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A4C3E]">
+              Cover &amp; Theme
+            </h4>
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({
+                  themeMode: settings.themeMode === "dark" ? "light" : "dark",
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CBB4] bg-[#FFFDF7] px-3 py-1 text-[11px] font-bold text-[#2F261E]"
+            >
+              {settings.themeMode === "dark" ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-[#F4A261]" />
+                  Light Paper
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-[#6C8EAD]" />
+                  Evening Dark
+                </>
+              )}
+            </button>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="text"

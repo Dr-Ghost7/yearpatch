@@ -69,12 +69,6 @@ export function HighlightsPage() {
         </div>
       </div>
 
-      {decorateMode && (
-        <div className="relative z-30">
-          <DecorationDrawer pageKey="highlights" />
-        </div>
-      )}
-
       <div className="relative z-10 space-y-2">
         {highlights.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#D4C5AC] bg-[#FFFDF7]/60 p-5 text-center">
@@ -122,6 +116,12 @@ export function HighlightsPage() {
           })
         )}
       </div>
+
+      {decorateMode && (
+        <div className="sticky bottom-2 z-30">
+          <DecorationDrawer pageKey="highlights" />
+        </div>
+      )}
     </div>
   );
 }
