@@ -10,6 +10,15 @@ function ensureHttps(url: string | null | undefined): string | null {
   return null;
 }
 
+function dedupeHttps(urls: Array<string | null | undefined>): string[] {
+  const seen = new Set<string>();
+  for (const u of urls) {
+    const clean = ensureHttps(u);
+    if (clean) seen.add(clean);
+  }
+  return Array.from(seen).slice(0, 4);
+}
+
 async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
   const res = await fetch(url, {
     ...init,
@@ -24,89 +33,109 @@ async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
   return res.json();
 }
 
-async function fetchAnimeCover(title: string): Promise<string | null> {
+async function fetchAnimeCovers(title: string): Promise<string[]> {
   const data = (await fetchJson("https://graphql.anilist.co", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       query:
-        "query ($s: String) { Media(search: $s, type: ANIME) { coverImage { large medium } } }",
+        "query ($s: String) { Page(page: 1, perPage: 4) { media(search: $s, type: ANIME, isAdult: false) { coverImage { large medium } } } }",
       variables: { s: title },
     }),
   })) as {
-    data?: { Media?: { coverImage?: { large?: string; medium?: string } } };
+    data?: {
+      Page?: {
+        media?: Array<{ coverImage?: { large?: string; medium?: string } }>;
+      };
+    };
   } | null;
 
-  return ensureHttps(
-    data?.data?.Media?.coverImage?.large ?? data?.data?.Media?.coverImage?.medium
+  const list = data?.data?.Page?.media ?? [];
+  return dedupeHttps(
+    list.map((m) => m.coverImage?.large ?? m.coverImage?.medium)
   );
 }
 
-async function fetchBookCover(title: string): Promise<string | null> {
+async function fetchBookCovers(title: string): Promise<string[]> {
   const q = encodeURIComponent(title);
   const data = (await fetchJson(
-    `https://openlibrary.org/search.json?title=${q}&limit=1&fields=cover_i`
+    `https://openlibrary.org/search.json?q=${q}&limit=4&fields=cover_i`
   )) as {
     docs?: Array<{ cover_i?: number }>;
   } | null;
-  const coverId = data?.docs?.[0]?.cover_i;
-  return coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : null;
+
+  const docs = data?.docs ?? [];
+  return dedupeHttps(
+    docs.map((d) =>
+      d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null
+    )
+  );
 }
 
-async function fetchSeriesCover(title: string): Promise<string | null> {
+async function fetchSeriesCovers(title: string): Promise<string[]> {
   const q = encodeURIComponent(title);
   const data = (await fetchJson(
-    `https://api.tvmaze.com/singlesearch/shows?q=${q}`
-  )) as {
-    image?: { medium?: string; original?: string };
-  } | null;
-  return ensureHttps(data?.image?.medium ?? data?.image?.original);
+    `https://api.tvmaze.com/search/shows?q=${q}`
+  )) as Array<{ show?: { image?: { medium?: string; original?: string } } }> | null;
+
+  if (!Array.isArray(data)) return [];
+  return dedupeHttps(
+    data.slice(0, 4).map((item) => item.show?.image?.medium ?? item.show?.image?.original)
+  );
 }
 
-async function fetchImdbPoster(title: string): Promise<string | null> {
+async function fetchImdbPosters(title: string): Promise<string[]> {
   const q = encodeURIComponent(title);
   const data = (await fetchJson(
     `https://v3.sg.media-imdb.com/suggestion/x/${q}.json`
   )) as {
     d?: Array<{ i?: { imageUrl?: string } }>;
   } | null;
-  const raw = data?.d?.[0]?.i?.imageUrl;
-  if (!raw) return null;
-  return ensureHttps(raw.replace("._V1_.jpg", "._V1_UX360_.jpg"));
+
+  const rows = data?.d ?? [];
+  return dedupeHttps(
+    rows
+      .slice(0, 5)
+      .map((r) => r.i?.imageUrl?.replace("._V1_.jpg", "._V1_UX360_.jpg"))
+  );
 }
 
-async function fetchGameCover(title: string): Promise<string | null> {
+async function fetchGameCovers(title: string): Promise<string[]> {
   const q = encodeURIComponent(title);
   const data = (await fetchJson(
     `https://store.steampowered.com/api/storesearch/?term=${q}&l=english&cc=US`
   )) as {
     items?: Array<{ tiny_image?: string }>;
   } | null;
-  return ensureHttps(data?.items?.[0]?.tiny_image);
+
+  const items = data?.items ?? [];
+  return dedupeHttps(items.slice(0, 4).map((i) => i.tiny_image));
 }
 
-async function fetchPodcastArtwork(title: string): Promise<string | null> {
+async function fetchPodcastArtwork(title: string): Promise<string[]> {
   const q = encodeURIComponent(title);
   const data = (await fetchJson(
-    `https://itunes.apple.com/search?term=${q}&media=podcast&limit=1`
+    `https://itunes.apple.com/search?term=${q}&media=podcast&explicit=No&limit=4`
   )) as {
     results?: Array<{ artworkUrl100?: string }>;
   } | null;
-  const art = data?.results?.[0]?.artworkUrl100;
-  return art ? ensureHttps(art.replace("100x100bb", "300x300bb")) : null;
+
+  const rows = data?.results ?? [];
+  return dedupeHttps(
+    rows.map((r) => r.artworkUrl100?.replace("100x100bb", "300x300bb"))
+  );
 }
 
-async function fetchWikipediaThumb(title: string): Promise<string | null> {
+async function fetchWikipediaThumbs(title: string): Promise<string[]> {
   const q = encodeURIComponent(title);
   const data = (await fetchJson(
-    `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=320&format=json&origin=*`
+    `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=320&format=json&origin=*`
   )) as {
     query?: { pages?: Record<string, { thumbnail?: { source?: string } }> };
   } | null;
-  const pages = data?.query?.pages;
-  if (!pages) return null;
-  const firstPage = Object.values(pages)[0];
-  return ensureHttps(firstPage?.thumbnail?.source);
+
+  const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+  return dedupeHttps(pages.map((p) => p.thumbnail?.source));
 }
 
 export async function GET(request: NextRequest) {
@@ -115,36 +144,39 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type")?.trim() ?? "other";
 
   if (rawTitle.length < 2) {
-    return NextResponse.json({ imageUrl: null });
+    return NextResponse.json({ imageUrl: null, images: [] });
   }
 
   const title = rawTitle.slice(0, 120);
-  let imageUrl: string | null = null;
+  let images: string[] = [];
 
   try {
     if (type === "anime") {
-      imageUrl = await fetchAnimeCover(title);
+      images = await fetchAnimeCovers(title);
     } else if (type === "book") {
-      imageUrl = await fetchBookCover(title);
+      images = await fetchBookCovers(title);
     } else if (type === "series") {
-      imageUrl = (await fetchSeriesCover(title)) ?? (await fetchImdbPoster(title));
+      images = await fetchSeriesCovers(title);
+      if (images.length === 0) images = await fetchImdbPosters(title);
     } else if (type === "movie") {
-      imageUrl = await fetchImdbPoster(title);
+      images = await fetchImdbPosters(title);
     } else if (type === "game") {
-      imageUrl = await fetchGameCover(title);
+      images = await fetchGameCovers(title);
     } else if (type === "podcast") {
-      imageUrl = await fetchPodcastArtwork(title);
+      images = await fetchPodcastArtwork(title);
     }
 
-    if (!imageUrl) {
-      imageUrl = await fetchWikipediaThumb(title);
+    if (images.length === 0) {
+      images = await fetchWikipediaThumbs(title);
     }
   } catch {
-    imageUrl = null;
+    images = [];
   }
 
+  const imageUrl = images[0] ?? null;
+
   return NextResponse.json(
-    { imageUrl },
+    { imageUrl, images },
     {
       headers: {
         "Cache-Control": imageUrl ? "public, max-age=86400" : "no-store",

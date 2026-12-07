@@ -9,7 +9,7 @@ import { useJournalStore } from "@/store/useJournalStore";
 export function HighlightsPage() {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
-  const openDaySheet = useJournalStore((s) => s.openDaySheet);
+  const openNoteSheet = useJournalStore((s) => s.openNoteSheet);
 
   const [decorateMode, setDecorateMode] = useState(false);
 
@@ -40,7 +40,7 @@ export function HighlightsPage() {
             Daily Notes
           </h2>
           <p className="text-[11px] text-[#766859] mt-0.5">
-            One word and a short line per day.
+            Short notes and memories from your days.
           </p>
         </div>
 
@@ -60,21 +60,27 @@ export function HighlightsPage() {
           </button>
           <button
             type="button"
-            onClick={() => openDaySheet(todayKey)}
+            onClick={() => openNoteSheet(todayKey)}
             className="inline-flex items-center gap-1 rounded-full bg-[#2F261E] px-2.5 py-1 text-[11px] font-bold text-[#FAF5EA]"
           >
             <Plus className="w-3.5 h-3.5" />
-            Today
+            Add Note
           </button>
         </div>
       </div>
+
+      {decorateMode && (
+        <div className="relative z-30">
+          <DecorationDrawer pageKey="highlights" />
+        </div>
+      )}
 
       <div className="relative z-10 space-y-2">
         {highlights.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#D4C5AC] bg-[#FFFDF7]/60 p-5 text-center">
             <p className="font-hand text-xl text-[#5A4C3E]">No notes yet</p>
             <p className="text-xs text-[#8A7865] mt-0.5">
-              Tap &ldquo;Today&rdquo; or any day block to write a short line.
+              Tap &ldquo;Add Note&rdquo; to write a line for today or pick any date.
             </p>
           </div>
         ) : (
@@ -84,7 +90,7 @@ export function HighlightsPage() {
               <button
                 key={entry.date}
                 type="button"
-                onClick={() => openDaySheet(entry.date)}
+                onClick={() => openNoteSheet(entry.date)}
                 className="w-full text-left rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/95 px-3 py-2.5 shadow-xs hover:border-[#A8967E] transition"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -116,12 +122,6 @@ export function HighlightsPage() {
           })
         )}
       </div>
-
-      {decorateMode && (
-        <div className="relative z-10">
-          <DecorationDrawer pageKey="highlights" />
-        </div>
-      )}
     </div>
   );
 }

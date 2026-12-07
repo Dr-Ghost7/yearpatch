@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { X } from "lucide-react";
+import { RotateCw, X } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
 import { STICKER_CATALOG, WASHI_TAPES } from "@/lib/stickers";
 import { useJournalStore } from "@/store/useJournalStore";
@@ -61,29 +61,31 @@ export function DecorationLayer({
 }) {
   const decorations = useJournalStore((s) => s.decorations);
   const moveDecoration = useJournalStore((s) => s.moveDecoration);
+  const rotateDecoration = useJournalStore((s) => s.rotateDecoration);
   const removeDecoration = useJournalStore((s) => s.removeDecoration);
   const containerRef = useRef<HTMLDivElement>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const pageDecorations = decorations.filter((d) => d.pageKey === pageKey);
 
-  const handlePointerMove = (e: React.PointerEvent) => {
+  const updateDragPosition = (clientX: number, clientY: number) => {
     if (!draggingId || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    if (rect.width === 0 || rect.height === 0) return;
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
     moveDecoration(draggingId, x, y);
   };
 
   return (
     <div
       ref={containerRef}
-      onPointerMove={handlePointerMove}
+      onPointerMove={(e) => updateDragPosition(e.clientX, e.clientY)}
       onPointerUp={() => setDraggingId(null)}
       onPointerCancel={() => setDraggingId(null)}
       className={[
-        "absolute inset-0 z-20 overflow-hidden",
-        decorateMode ? "pointer-events-auto" : "pointer-events-none",
+        "absolute inset-0 overflow-hidden",
+        decorateMode ? "z-20 pointer-events-auto" : "z-20 pointer-events-none",
       ].join(" ")}
     >
       {pageDecorations.map((dec: PlacedDecoration) => {
@@ -99,13 +101,12 @@ export function DecorationLayer({
             onPointerDown={(e) => {
               if (!decorateMode) return;
               e.stopPropagation();
-              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
               setDraggingId(dec.id);
             }}
             className={[
               "absolute select-none touch-none",
               decorateMode
-                ? "pointer-events-auto cursor-grab active:cursor-grabbing ring-1 ring-dashed ring-[#C85A32]/70 rounded-lg p-0.5"
+                ? "pointer-events-auto cursor-grab active:cursor-grabbing ring-1 ring-dashed ring-[#C85A32]/80 rounded-lg p-1 bg-[#FAF5EA]/25"
                 : "pointer-events-none",
             ].join(" ")}
           >
@@ -118,17 +119,32 @@ export function DecorationLayer({
               />
             )}
             {decorateMode && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeDecoration(dec.id);
-                }}
-                aria-label="Remove decoration"
-                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shadow"
-              >
-                <X className="w-3 h-3" />
-              </button>
+              <>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    rotateDecoration(dec.id);
+                  }}
+                  aria-label="Rotate decoration"
+                  className="absolute -top-2.5 -left-2.5 w-5 h-5 rounded-full bg-[#FAF5EA] border border-[#2F261E] text-[#2F261E] flex items-center justify-center shadow"
+                >
+                  <RotateCw className="w-2.5 h-2.5" />
+                </button>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeDecoration(dec.id);
+                  }}
+                  aria-label="Remove decoration"
+                  className="absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shadow"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </>
             )}
           </div>
         );
@@ -152,80 +168,78 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
   }));
 
   return (
-    <div className="mt-3 rounded-xl border border-[#D8CBB4] bg-[#FFFDF7]/95 p-3 shadow-sm">
-      <div className="flex items-center justify-between mb-2">
-        <p className="font-hand text-lg font-bold text-[#2F261E]">
-          Washi &amp; Stickers — tap to place, drag to move
+    <div className="rounded-xl border border-[#CBBBA0] bg-[#FFFDF7]/98 p-2.5 shadow-lg max-h-[225px] overflow-y-auto space-y-2.5">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-bold text-[#2F261E]">
+          Tap to place, then drag or tilt on the page
         </p>
       </div>
 
-      <div className="space-y-2.5">
-        <div>
-          <p className="text-[11px] uppercase tracking-wider font-semibold text-[#766859] mb-1.5">
-            Washi Tapes
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {WASHI_TAPES.map((tape) => (
-              <button
-                key={tape.id}
-                type="button"
-                onClick={() =>
-                  addDecoration({
-                    pageKey,
-                    kind: "washi",
-                    assetId: tape.id,
-                    x: 24 + Math.random() * 52,
-                    y: 16 + Math.random() * 64,
-                    rotation: Math.round((Math.random() - 0.5) * 18),
-                  })
-                }
-                className="flex flex-col items-center gap-1 rounded-lg border border-[#E4D9C3] bg-[#FAF5EA] px-2 py-1.5 hover:border-[#B69F83] active:scale-95"
-              >
-                <WashiStripGraphic assetId={tape.id} />
-                <span className="text-[10px] font-medium text-[#5A4C3E]">{tape.name}</span>
-              </button>
-            ))}
-          </div>
+      <div>
+        <p className="text-[10px] uppercase tracking-wider font-semibold text-[#766859] mb-1">
+          Washi Tape
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {WASHI_TAPES.map((tape) => (
+            <button
+              key={tape.id}
+              type="button"
+              onClick={() =>
+                addDecoration({
+                  pageKey,
+                  kind: "washi",
+                  assetId: tape.id,
+                  x: 34 + Math.random() * 32,
+                  y: 26 + Math.random() * 30,
+                  rotation: Math.round((Math.random() - 0.5) * 14),
+                })
+              }
+              className="flex flex-col items-center gap-0.5 rounded-lg border border-[#E4D9C3] bg-[#FAF5EA] px-1.5 py-1 hover:border-[#B69F83] active:scale-95"
+            >
+              <WashiStripGraphic assetId={tape.id} />
+              <span className="text-[9px] font-semibold text-[#5A4C3E]">{tape.name}</span>
+            </button>
+          ))}
         </div>
+      </div>
 
-        <div>
-          <p className="text-[11px] uppercase tracking-wider font-semibold text-[#766859] mb-1.5">
-            Stickers (unlock as you log)
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {unlockedStickers.map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                disabled={!st.unlocked}
-                onClick={() =>
-                  addDecoration({
-                    pageKey,
-                    kind: "sticker",
-                    assetId: st.id,
-                    x: 28 + Math.random() * 44,
-                    y: 25 + Math.random() * 50,
-                    rotation: Math.round((Math.random() - 0.5) * 20),
-                  })
-                }
-                title={st.description}
-                className={[
-                  "flex flex-col items-center text-center rounded-lg border p-1.5 transition",
-                  st.unlocked
-                    ? "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#B69F83] active:scale-95"
-                    : "border-dashed border-[#D8CBB4] bg-[#F4EDE0]/60 opacity-55 cursor-not-allowed",
-                ].join(" ")}
-              >
-                <StickerArtwork stickerId={st.id} color={st.color} />
-                <span className="text-[11px] font-semibold text-[#2F261E] leading-tight">
-                  {st.name}
-                </span>
-                <span className="text-[9px] text-[#766859] leading-tight mt-0.5">
-                  {st.unlocked ? "Tap to stick" : st.description}
-                </span>
-              </button>
-            ))}
-          </div>
+      <div>
+        <p className="text-[10px] uppercase tracking-wider font-semibold text-[#766859] mb-1">
+          Stickers
+        </p>
+        <div className="grid grid-cols-3 gap-1.5">
+          {unlockedStickers.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              disabled={!st.unlocked}
+              onClick={() =>
+                addDecoration({
+                  pageKey,
+                  kind: "sticker",
+                  assetId: st.id,
+                  x: 32 + Math.random() * 36,
+                  y: 26 + Math.random() * 32,
+                  rotation: Math.round((Math.random() - 0.5) * 18),
+                })
+              }
+              title={st.description}
+              className={[
+                "flex flex-col items-center text-center rounded-lg border p-1.5 transition",
+                st.unlocked
+                  ? "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#B69F83] active:scale-95"
+                  : "border-dashed border-[#D8CBB4] bg-[#F4EDE0]/60 opacity-55 cursor-not-allowed",
+              ].join(" ")}
+            >
+              <StickerArtwork stickerId={st.id} color={st.color} />
+              <span className="text-[10px] font-bold text-[#2F261E] leading-tight">
+                {st.name}
+              </span>
+              <span className="text-[9px] text-[#766859] leading-tight mt-0.5">
+                {st.unlocked ? "Tap to stick" : st.description}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
     </div>

@@ -48,4 +48,21 @@ describe("useJournalStore hand-painting and erasing", () => {
     state.closeCover();
     expect(useJournalStore.getState().isCoverClosed).toBe(true);
   });
+
+  it("supports freehand strokes and erasing on add-on trackers", () => {
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+
+    store.appendTrackerStroke("2026-09-10", "energy", "5", [
+      [4, 4],
+      [20, 18],
+    ]);
+    let entry = useJournalStore.getState().entries["2026-09-10"];
+    expect(entry?.energy).toBe(5);
+    expect(entry?.customStrokes?.energy).toHaveLength(1);
+
+    store.eraseTrackerOnDate("2026-09-10", "energy");
+    entry = useJournalStore.getState().entries["2026-09-10"];
+    expect(entry).toBeUndefined();
+  });
 });

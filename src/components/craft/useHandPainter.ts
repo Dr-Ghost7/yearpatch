@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import type React from "react";
 import { useJournalStore } from "@/store/useJournalStore";
-import type { HandStroke } from "@/types/journal";
+import type { DateKey, HandStroke } from "@/types/journal";
 
 export const ERASER_BRUSH_ID = "__eraser__";
 
@@ -12,15 +12,28 @@ export interface LiveStrokeState {
   stroke: HandStroke;
 }
 
+interface HandPainterCallbacks {
+  onStroke?: (dateKey: DateKey, brushId: string, points: [number, number][]) => void;
+  onTap?: (dateKey: DateKey, brushId: string) => void;
+  onErase?: (dateKey: DateKey) => void;
+}
+
 /**
  * Shared pointer-painting controller for hand-coloring inside any [data-date-key] square.
  * Coordinates are normalized into the 36x36 SVG viewBox so strokes look identical
  * across both the compact Year Grid and the larger Month Spread.
  */
-export function useHandPainter(brushId: string | null) {
+export function useHandPainter(
+  brushId: string | null,
+  callbacks?: HandPainterCallbacks
+) {
   const appendHandStroke = useJournalStore((s) => s.appendHandStroke);
   const paintMoodOnDate = useJournalStore((s) => s.paintMoodOnDate);
   const eraseMoodOnDate = useJournalStore((s) => s.eraseMoodOnDate);
+
+  const onStroke = callbacks?.onStroke ?? appendHandStroke;
+  const onTap = callbacks?.onTap ?? paintMoodOnDate;
+  const onErase = callbacks?.onErase ?? eraseMoodOnDate;
 
   const [liveStroke, setLiveStroke] = useState<LiveStrokeState | null>(null);
   const activeRef = useRef<LiveStrokeState | null>(null);
@@ -48,18 +61,17 @@ export function useHandPainter(brushId: string | null) {
     setLiveStroke(null);
 
     if (current.stroke.moodId === ERASER_BRUSH_ID) {
-      eraseMoodOnDate(current.dateKey);
+      onErase(current.dateKey);
       return;
     }
 
     if (current.stroke.points.length <= 1) {
-      // Quick tap without dragging drops a clean hand-drawn dab/fill
-      paintMoodOnDate(current.dateKey, current.stroke.moodId);
+      onTap(current.dateKey, current.stroke.moodId);
       return;
     }
 
-    appendHandStroke(current.dateKey, current.stroke.moodId, current.stroke.points);
-  }, [appendHandStroke, eraseMoodOnDate, paintMoodOnDate]);
+    onStroke(current.dateKey, current.stroke.moodId, current.stroke.points);
+  }, [onErase, onStroke, onTap]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
@@ -69,7 +81,7 @@ export function useHandPainter(brushId: string | null) {
 
       isDrawingRef.current = true;
       if (brushId === ERASER_BRUSH_ID) {
-        eraseMoodOnDate(hit.dateKey);
+        onErase(hit.dateKey);
         activeRef.current = {
           dateKey: hit.dateKey,
           stroke: { moodId: ERASER_BRUSH_ID, points: [hit.point] },
@@ -84,7 +96,7 @@ export function useHandPainter(brushId: string | null) {
       activeRef.current = next;
       setLiveStroke(next);
     },
-    [brushId, eraseMoodOnDate]
+    [brushId, onErase]
   );
 
   const onPointerMove = useCallback(
@@ -94,7 +106,7 @@ export function useHandPainter(brushId: string | null) {
       if (!hit) return;
 
       if (brushId === ERASER_BRUSH_ID) {
-        eraseMoodOnDate(hit.dateKey);
+        onErase(hit.dateKey);
         return;
       }
 
@@ -126,7 +138,7 @@ export function useHandPainter(brushId: string | null) {
       activeRef.current = updated;
       setLiveStroke(updated);
     },
-    [brushId, commitActiveStroke, eraseMoodOnDate]
+    [brushId, commitActiveStroke, onErase]
   );
 
   const onPointerEnd = useCallback(() => {

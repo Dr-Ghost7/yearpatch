@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Heart, ImageDown, Loader2, X } from "lucide-react";
+import { Heart, Loader2, Search, X } from "lucide-react";
 import { MediaTypeIcon } from "@/components/craft/CraftIcons";
 import { MEDIA_OPTIONS } from "@/lib/defaults";
 import type { MediaEntry, MediaType } from "@/types/journal";
@@ -19,6 +19,7 @@ export function MediaEditorFields({
 }: MediaEditorFieldsProps) {
   const [fetching, setFetching] = useState(false);
   const [imgBroken, setImgBroken] = useState(false);
+  const [candidates, setCandidates] = useState<string[]>([]);
   const lastLookedUpRef = useRef<string>("");
   const mediaRef = useRef(media);
   const onChangeRef = useRef(onChange);
@@ -38,7 +39,12 @@ export function MediaEditorFields({
         `/api/media-cover?type=${encodeURIComponent(targetType)}&title=${encodeURIComponent(trimmed)}`
       );
       if (!res.ok) return;
-      const data = (await res.json()) as { imageUrl?: string | null };
+      const data = (await res.json()) as {
+        imageUrl?: string | null;
+        images?: string[];
+      };
+      const foundList = data.images ?? (data.imageUrl ? [data.imageUrl] : []);
+      setCandidates(foundList);
       if (data.imageUrl && mediaRef.current?.title.trim() === trimmed) {
         onChangeRef.current({
           ...(mediaRef.current ?? { type: targetType, title: trimmed }),
@@ -46,13 +52,12 @@ export function MediaEditorFields({
         });
       }
     } catch {
-      // Silent offline/fallback
+      setCandidates([]);
     } finally {
       setFetching(false);
     }
   };
 
-  // Gentle debounced auto-fetch when typing a new title
   useEffect(() => {
     const title = media?.title?.trim() ?? "";
     const type = media?.type ?? "book";
@@ -71,7 +76,7 @@ export function MediaEditorFields({
   const activeOpt = MEDIA_OPTIONS.find((o) => o.id === (media?.type ?? "book"));
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A4C3E]">
           {titleLabel}
@@ -81,6 +86,7 @@ export function MediaEditorFields({
             type="button"
             onClick={() => {
               lastLookedUpRef.current = "";
+              setCandidates([]);
               onChange(undefined);
             }}
             className="text-[11px] font-semibold text-[#9E4F4F]"
@@ -90,6 +96,7 @@ export function MediaEditorFields({
         )}
       </div>
 
+      {/* Category Chips */}
       <div className="flex flex-wrap gap-1">
         {MEDIA_OPTIONS.map((opt) => {
           const selected = media?.type === opt.id;
@@ -106,14 +113,14 @@ export function MediaEditorFields({
                 })
               }
               className={[
-                "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold transition",
+                "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition",
                 selected
                   ? "border-[#2F261E] bg-[#FFF4E0] ring-1 ring-[#2F261E]"
                   : "border-[#E4D9C3] bg-[#FAF5EA] text-[#5A4C3E]",
               ].join(" ")}
             >
               <span style={{ color: opt.accent }}>
-                <MediaTypeIcon type={opt.id} className="w-3 h-3" />
+                <MediaTypeIcon type={opt.id} className="w-3.5 h-3.5" />
               </span>
               {opt.shortLabel}
             </button>
@@ -121,9 +128,58 @@ export function MediaEditorFields({
         })}
       </div>
 
-      {/* Title + Cover Art Preview */}
-      <div className="flex items-center gap-2.5">
-        <div className="relative w-11 h-14 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] flex items-center justify-center shrink-0 overflow-hidden">
+      {/* Bigger, Full-Width Title / Specific Search Box */}
+      <div className="flex items-center gap-1.5">
+        <input
+          type="text"
+          value={media?.title ?? ""}
+          onChange={(e) => {
+            setImgBroken(false);
+            setCandidates([]);
+            onChange({
+              type: media?.type ?? "book",
+              title: e.target.value,
+              rating: media?.rating,
+              imageUrl: undefined,
+            });
+          }}
+          placeholder="Search exact title, season, author, or year..."
+          className="flex-1 min-w-0 rounded-xl border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2.5 text-sm font-medium text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E]"
+        />
+
+        <button
+          type="button"
+          disabled={!media?.title?.trim() || fetching}
+          onClick={() =>
+            media?.title && void fetchCover(media.title, media.type ?? "book")
+          }
+          title="Fetch cover image"
+          aria-label="Fetch cover image"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#2F261E] px-3 py-2.5 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C] disabled:opacity-45"
+        >
+          {fetching ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Search className="w-4 h-4" />
+          )}
+          <span>Find</span>
+        </button>
+      </div>
+
+      {/* Cover Preview (or Colored Emoji-Style Category Placeholder) + Rating */}
+      <div className="flex items-center gap-3">
+        <div
+          style={
+            !media?.imageUrl || imgBroken
+              ? {
+                  backgroundColor: `${activeOpt?.accent ?? "#7E7870"}24`,
+                  borderColor: `${activeOpt?.accent ?? "#7E7870"}55`,
+                  color: activeOpt?.accent ?? "#7E7870",
+                }
+              : undefined
+          }
+          className="relative w-12 h-14 rounded-lg border flex flex-col items-center justify-center shrink-0 overflow-hidden"
+        >
           {media?.imageUrl && !imgBroken ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -143,58 +199,58 @@ export function MediaEditorFields({
                   })
                 }
                 aria-label="Remove cover image"
-                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#2F261E]/80 text-[#FAF5EA] flex items-center justify-center"
+                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#2F261E]/85 text-[#FAF5EA] flex items-center justify-center"
               >
                 <X className="w-2.5 h-2.5" />
               </button>
             </>
           ) : (
-            <span style={{ color: activeOpt?.accent ?? "#7E7870" }}>
-              <MediaTypeIcon type={media?.type ?? "book"} className="w-5 h-5" />
-            </span>
+            <MediaTypeIcon type={media?.type ?? "book"} className="w-6 h-6" />
           )}
         </div>
 
         <div className="flex-1 min-w-0 space-y-1.5">
-          <div className="flex items-center gap-1.5">
-            <input
-              type="text"
-              value={media?.title ?? ""}
-              onChange={(e) => {
-                setImgBroken(false);
-                onChange({
-                  type: media?.type ?? "book",
-                  title: e.target.value,
-                  rating: media?.rating,
-                  imageUrl: undefined,
-                });
-              }}
-              placeholder="Title (e.g. Spirited Away, Undertale)..."
-              className="flex-1 min-w-0 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1.5 text-xs text-[#2F261E] focus:outline-none focus:border-[#8D7B68]"
-            />
+          {candidates.length > 1 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {candidates.map((url, idx) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => {
+                    setImgBroken(false);
+                    if (media) onChange({ ...media, imageUrl: url });
+                  }}
+                  className={[
+                    "w-8 h-10 rounded border overflow-hidden shrink-0 transition",
+                    media?.imageUrl === url
+                      ? "border-[#2F261E] ring-1 ring-[#2F261E]"
+                      : "border-[#D8CBB4] opacity-75 hover:opacity-100",
+                  ].join(" ")}
+                  aria-label={`Cover option ${idx + 1}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`Option ${idx + 1}`}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
 
-            <button
-              type="button"
-              disabled={!media?.title?.trim() || fetching}
-              onClick={() =>
-                media?.title && void fetchCover(media.title, media.type ?? "book")
-              }
-              title="Fetch cover image"
-              aria-label="Fetch cover image"
-              className="shrink-0 w-8 h-8 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] flex items-center justify-center text-[#5A4C3E] hover:border-[#8D7B68] disabled:opacity-45"
-            >
-              {fetching ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <ImageDown className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#8A7865]">
-              {fetching ? "Finding cover..." : "Tap image icon to fetch cover"}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-[#766859] truncate">
+              {fetching
+                ? "Searching..."
+                : media?.imageUrl && !imgBroken
+                  ? candidates.length > 1
+                    ? "Tap a cover option above"
+                    : "Cover saved"
+                  : `${activeOpt?.label ?? "Media"} placeholder`}
             </span>
+
             <div className="flex items-center gap-0.5 shrink-0">
               {([1, 2, 3, 4, 5] as const).map((star) => {
                 const active = (media?.rating ?? 0) >= star;
@@ -215,7 +271,7 @@ export function MediaEditorFields({
                   >
                     <Heart
                       className={[
-                        "w-3.5 h-3.5 transition",
+                        "w-4 h-4 transition",
                         active ? "fill-[#E07A8B] text-[#E07A8B]" : "text-[#D4C5AC]",
                       ].join(" ")}
                     />

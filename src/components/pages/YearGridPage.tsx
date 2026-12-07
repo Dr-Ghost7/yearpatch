@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { MoodBrushPalette } from "@/components/craft/MoodBrushPalette";
 import { ScribbleBlock } from "@/components/craft/ScribbleBlock";
 import { useHandPainter } from "@/components/craft/useHandPainter";
+import { MonthSpreadPage } from "@/components/pages/MonthSpreadPage";
 import {
   buildYearGridMatrix,
   getLocalTodayKey,
@@ -17,6 +18,8 @@ export function YearGridPage() {
   const activeBrushMoodId = useJournalStore((s) => s.activeBrushMoodId);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
   const justScribbledDates = useJournalStore((s) => s.justScribbledDates);
+
+  const [viewMode, setViewMode] = useState<"year" | "month">("year");
 
   const { liveStroke, bindPointerHandlers } = useHandPainter(activeBrushMoodId);
 
@@ -32,79 +35,110 @@ export function YearGridPage() {
   );
 
   return (
-    <div className="px-3 py-2.5 space-y-2.5">
-      {/* Simple Color Key */}
-      <MoodBrushPalette />
-
-      {/* Direct Paper 12x31 Grid (no extra wrapper box) */}
-      <div
-        {...bindPointerHandlers}
-        className={[
-          "select-none",
-          activeBrushMoodId ? "touch-none cursor-crosshair" : "",
-        ].join(" ")}
-      >
-        <div className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
-          <div />
-          {MONTH_SHORT_NAMES.map((m, idx) => (
-            <div
-              key={idx}
-              className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
+    <div className="px-3 py-2 space-y-2">
+      {/* Year / Month Toggle inside the Year Page */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5">
+          {(["year", "month"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setViewMode(mode)}
+              className={[
+                "rounded-md px-3 py-1 text-[11px] font-bold capitalize transition",
+                viewMode === mode
+                  ? "bg-[#2F261E] text-[#FAF5EA] shadow-xs"
+                  : "text-[#6B5B4B] hover:text-[#2F261E]",
+              ].join(" ")}
             >
-              {m}
-            </div>
+              {mode}
+            </button>
           ))}
         </div>
 
-        <div className="space-y-[2px]">
-          {matrix.map((row, rowIdx) => (
-            <div
-              key={rowIdx}
-              className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
-            >
-              <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
-                {rowIdx + 1}
-              </span>
-              {row.map((dateKey, colIdx) => {
-                if (!dateKey) {
-                  return (
-                    <div
-                      key={`empty-${rowIdx}-${colIdx}`}
-                      className="h-[15px] rounded-[2px] bg-[#EAE0CC]/35"
-                    />
-                  );
-                }
-                const entry = entries[dateKey];
-                const mood = entry?.moodId ? moodById.get(entry.moodId) : undefined;
-                return (
-                  <div key={dateKey} className="h-[15px]">
-                    <ScribbleBlock
-                      dateKey={dateKey}
-                      entry={entry}
-                      mood={mood}
-                      moodMap={moodById}
-                      liveStroke={
-                        liveStroke?.dateKey === dateKey ? liveStroke.stroke : undefined
-                      }
-                      patternMode={settings.patternAccessibilityMode}
-                      isToday={dateKey === todayKey}
-                      justScribbledTimestamp={justScribbledDates[dateKey]}
-                      size="compact"
-                      showWeatherLayer={false}
-                      showMediaLayer={false}
-                      showEnergyDot={false}
-                      onClick={() => {
-                        if (activeBrushMoodId) return;
-                        openDaySheet(dateKey);
-                      }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+        <span className="text-[11px] font-medium text-[#766859]">
+          {viewMode === "year" ? `${settings.activeYear} Grid` : "Monthly Spread"}
+        </span>
       </div>
+
+      {viewMode === "month" ? (
+        <MonthSpreadPage embedded />
+      ) : (
+        <>
+          <MoodBrushPalette />
+
+          <div
+            {...bindPointerHandlers}
+            className={[
+              "select-none",
+              activeBrushMoodId ? "touch-none cursor-crosshair" : "",
+            ].join(" ")}
+          >
+            <div className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
+              <div />
+              {MONTH_SHORT_NAMES.map((m, idx) => (
+                <div
+                  key={idx}
+                  className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
+                >
+                  {m}
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-[2px]">
+              {matrix.map((row, rowIdx) => (
+                <div
+                  key={rowIdx}
+                  className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
+                >
+                  <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
+                    {rowIdx + 1}
+                  </span>
+                  {row.map((dateKey, colIdx) => {
+                    if (!dateKey) {
+                      return (
+                        <div
+                          key={`empty-${rowIdx}-${colIdx}`}
+                          className="h-[14px] rounded-[2px] bg-[#EAE0CC]/35"
+                        />
+                      );
+                    }
+                    const entry = entries[dateKey];
+                    const mood = entry?.moodId ? moodById.get(entry.moodId) : undefined;
+                    return (
+                      <div key={dateKey} className="h-[14px]">
+                        <ScribbleBlock
+                          dateKey={dateKey}
+                          entry={entry}
+                          mood={mood}
+                          moodMap={moodById}
+                          liveStroke={
+                            liveStroke?.dateKey === dateKey
+                              ? liveStroke.stroke
+                              : undefined
+                          }
+                          patternMode={settings.patternAccessibilityMode}
+                          isToday={dateKey === todayKey}
+                          justScribbledTimestamp={justScribbledDates[dateKey]}
+                          size="compact"
+                          showWeatherLayer={false}
+                          showMediaLayer={false}
+                          showEnergyDot={false}
+                          onClick={() => {
+                            if (activeBrushMoodId) return;
+                            openDaySheet(dateKey);
+                          }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

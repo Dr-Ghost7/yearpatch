@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BatteryCharging,
   BookLock,
-  CalendarDays,
   CloudSun,
   Film,
   Grid3X3,
@@ -17,10 +16,9 @@ import { NotebookCoverOverlay } from "@/components/NotebookCoverOverlay";
 import { DayEntrySheet } from "@/components/modals/DayEntrySheet";
 import { JournalSettingsSheet } from "@/components/modals/JournalSettingsSheet";
 import { MediaEntrySheet } from "@/components/modals/MediaEntrySheet";
-import { CoverPage } from "@/components/pages/CoverPage";
+import { NoteEntrySheet } from "@/components/modals/NoteEntrySheet";
 import { HighlightsPage } from "@/components/pages/HighlightsPage";
 import { MediaPage } from "@/components/pages/MediaPage";
-import { MonthSpreadPage } from "@/components/pages/MonthSpreadPage";
 import {
   CustomTrackerPage,
   EnergyPage,
@@ -48,6 +46,7 @@ export function JournalShell() {
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [extrasMenuOpen, setExtrasMenuOpen] = useState(false);
   const [flipDirection, setFlipDirection] = useState<"forward" | "backward">("forward");
   const prevPageRef = useRef<PageId>(currentPage);
 
@@ -69,50 +68,63 @@ export function JournalShell() {
     }
   }, []);
 
-  const tabs: PageTab[] = useMemo(() => {
+  // Core tabs never overflow or scroll horizontally (Month is toggled inside Year)
+  const coreTabs: PageTab[] = useMemo(() => {
     const list: PageTab[] = [
       { id: "year", label: "Year", icon: <Grid3X3 className="w-4 h-4" /> },
-      { id: "month", label: "Month", icon: <CalendarDays className="w-4 h-4" /> },
       { id: "weather", label: "Sky", icon: <CloudSun className="w-4 h-4" /> },
     ];
-
     if (settings.optionalPages.media) {
       list.push({ id: "media", label: "Media", icon: <Film className="w-4 h-4" /> });
     }
     if (settings.optionalPages.highlights) {
       list.push({ id: "highlights", label: "Notes", icon: <Quote className="w-4 h-4" /> });
     }
+    return list;
+  }, [settings.optionalPages.media, settings.optionalPages.highlights]);
+
+  // Extra add-ons tucked into a single clean menu so bottom bar never scrolls
+  const extraAddons: PageTab[] = useMemo(() => {
+    const extras: PageTab[] = [];
     if (settings.optionalPages.energy) {
-      list.push({
+      extras.push({
         id: "energy",
         label: "Energy",
         icon: <BatteryCharging className="w-4 h-4" />,
       });
     }
     if (settings.optionalPages.focus) {
-      list.push({ id: "focus", label: "Focus", icon: <Target className="w-4 h-4" /> });
+      extras.push({
+        id: "focus",
+        label: "Focus",
+        icon: <Target className="w-4 h-4" />,
+      });
     }
     for (const tracker of settings.customTrackers) {
       if (tracker.enabled) {
-        list.push({
+        extras.push({
           id: tracker.id as PageId,
-          label: tracker.name.slice(0, 8),
+          label: tracker.name,
           icon: <Sparkles className="w-4 h-4" />,
         });
       }
     }
-    return list;
-  }, [settings.optionalPages, settings.customTrackers]);
+    return extras;
+  }, [settings.optionalPages.energy, settings.optionalPages.focus, settings.customTrackers]);
+
+  const allOrder = useMemo(
+    () => [...coreTabs.map((t) => t.id), ...extraAddons.map((t) => t.id)],
+    [coreTabs, extraAddons]
+  );
 
   const handleSelectPage = (nextPage: PageId) => {
+    setExtrasMenuOpen(false);
     if (nextPage === currentPage) return;
-    const prevIdx = tabs.findIndex((t) => t.id === prevPageRef.current);
-    const nextIdx = tabs.findIndex((t) => t.id === nextPage);
-    if (prevIdx !== -1 && nextIdx !== -1) {
-      setFlipDirection(nextIdx >= prevIdx ? "forward" : "backward");
-    } else {
-      setFlipDirection("forward");
-    }
+    const prevIdx = allOrder.indexOf(prevPageRef.current);
+    const nextIdx = allOrder.indexOf(nextPage);
+    setFlipDirection(
+      prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx ? "backward" : "forward"
+    );
     prevPageRef.current = nextPage;
     setPage(nextPage);
   };
@@ -121,6 +133,16 @@ export function JournalShell() {
     (t) => t.id === currentPage && t.enabled
   );
 
+  const isExtraActive = extraAddons.some((e) => e.id === currentPage);
+  const gridColsClass =
+    coreTabs.length + (extraAddons.length > 0 ? 1 : 0) <= 2
+      ? "grid-cols-2"
+      : coreTabs.length + (extraAddons.length > 0 ? 1 : 0) === 3
+        ? "grid-cols-3"
+        : coreTabs.length + (extraAddons.length > 0 ? 1 : 0) === 4
+          ? "grid-cols-4"
+          : "grid-cols-5";
+
   return (
     <div className="h-[100dvh] w-full flex justify-center sm:items-center sm:py-3 sm:px-3 overflow-hidden">
       <div className="relative w-full max-w-[430px] h-full sm:h-[820px] sm:max-h-[94dvh] flex flex-col paper-surface sm:rounded-[26px] sm:border sm:border-[#D6C9B2] sm:shadow-[0_20px_50px_rgba(47,38,30,0.16)] overflow-hidden">
@@ -128,7 +150,7 @@ export function JournalShell() {
         <header className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[#E8DEC9]">
           <button
             type="button"
-            onClick={() => handleSelectPage(currentPage === "cover" ? "year" : "cover")}
+            onClick={() => handleSelectPage("year")}
             className="flex items-baseline gap-2 min-w-0"
           >
             <span className="font-hand text-[26px] font-bold text-[#2F261E] leading-none truncate">
@@ -170,7 +192,10 @@ export function JournalShell() {
         </header>
 
         {/* Scrollable Page Content with 3D Page-Turn Animation */}
-        <main className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+        <main
+          className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
+          onClick={() => extrasMenuOpen && setExtrasMenuOpen(false)}
+        >
           {!hydrated ? (
             <div className="flex h-full items-center justify-center p-6">
               <p className="font-hand text-2xl text-[#766859]">Loading...</p>
@@ -185,9 +210,7 @@ export function JournalShell() {
                   : "animate-page-backward",
               ].join(" ")}
             >
-              {currentPage === "cover" && <CoverPage />}
               {currentPage === "year" && <YearGridPage />}
-              {currentPage === "month" && <MonthSpreadPage />}
               {currentPage === "weather" && <WeatherPage />}
               {currentPage === "media" && <MediaPage />}
               {currentPage === "highlights" && <HighlightsPage />}
@@ -198,19 +221,41 @@ export function JournalShell() {
           )}
         </main>
 
-        {/* Clean Flat Bottom Tab Bar */}
+        {/* Extras Add-On Popover (appears cleanly above bottom bar, zero horizontal scroll) */}
+        {extrasMenuOpen && extraAddons.length > 0 && (
+          <div className="absolute bottom-14 right-2 z-30 w-48 rounded-2xl border border-[#CBBBA0] bg-[#FFFDF8] p-1.5 shadow-xl space-y-1">
+            <p className="px-2 pt-0.5 text-[10px] font-bold uppercase tracking-wider text-[#8A7865]">
+              Extra Pages
+            </p>
+            {extraAddons.map((addon) => {
+              const active = currentPage === addon.id;
+              return (
+                <button
+                  key={addon.id}
+                  type="button"
+                  onClick={() => handleSelectPage(addon.id)}
+                  className={[
+                    "w-full flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition text-left",
+                    active
+                      ? "bg-[#2F261E] text-[#FAF5EA]"
+                      : "text-[#4D3F32] hover:bg-[#EFE5D2]",
+                  ].join(" ")}
+                >
+                  {addon.icon}
+                  <span className="truncate">{addon.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Fixed-Fit Bottom Tab Bar (never overflows or scrolls horizontally) */}
         <nav
           aria-label="Pages"
           className="relative z-20 shrink-0 border-t border-[#E8DEC9] bg-[#FAF5EA]/95 px-2 py-1"
         >
-          <div
-            className={
-              tabs.length <= 5
-                ? "grid grid-cols-5 gap-1"
-                : "flex items-center gap-1 overflow-x-auto no-scrollbar"
-            }
-          >
-            {tabs.map((tab) => {
+          <div className={`grid ${gridColsClass} gap-1`}>
+            {coreTabs.map((tab) => {
               const active = currentPage === tab.id;
               return (
                 <button
@@ -218,7 +263,7 @@ export function JournalShell() {
                   type="button"
                   onClick={() => handleSelectPage(tab.id)}
                   className={[
-                    "shrink-0 flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 px-2 text-[10px] font-bold transition",
+                    "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 px-1 text-[10px] font-bold transition",
                     active
                       ? "text-[#2F261E] bg-[#EFE5D2]"
                       : "text-[#8A7865] hover:text-[#4D3F32]",
@@ -229,11 +274,36 @@ export function JournalShell() {
                 </button>
               );
             })}
+
+            {extraAddons.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (extraAddons.length === 1) {
+                    handleSelectPage(extraAddons[0].id);
+                  } else {
+                    setExtrasMenuOpen((v) => !v);
+                  }
+                }}
+                className={[
+                  "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 px-1 text-[10px] font-bold transition",
+                  isExtraActive || extrasMenuOpen
+                    ? "text-[#2F261E] bg-[#EFE5D2]"
+                    : "text-[#8A7865] hover:text-[#4D3F32]",
+                ].join(" ")}
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>
+                  {extraAddons.length === 1 ? extraAddons[0].label.slice(0, 7) : "Extras"}
+                </span>
+              </button>
+            )}
           </div>
         </nav>
 
         <DayEntrySheet />
         <MediaEntrySheet />
+        <NoteEntrySheet />
         <JournalSettingsSheet
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}

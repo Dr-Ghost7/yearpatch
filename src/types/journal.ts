@@ -76,6 +76,7 @@ export interface DayEntry {
   highlightWord?: string;
   highlightNote?: string;
   custom?: Record<string, string>; // customTrackerId -> optionId
+  customStrokes?: Record<string, HandStroke[]>; // trackerId ("energy"|"focus"|customId) -> strokes
   scribbleSeed: number;
   updatedAt: string;
 }
@@ -110,10 +111,14 @@ export interface PlacedDecoration {
   rotation: number; // degrees
 }
 
+export type CoverThemeId = "kraft" | "sage" | "rose" | "navy";
+
 export interface JournalSettings {
   title: string;
   ownerName: string;
   activeYear: number;
+  coverTheme?: CoverThemeId;
+  coverDoodle?: [number, number][][];
   patternAccessibilityMode: boolean;
   moods: MoodOption[]; // 5-6 items
   optionalPages: OptionalPagesEnabled;

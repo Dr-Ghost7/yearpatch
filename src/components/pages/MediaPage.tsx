@@ -109,15 +109,15 @@ export function MediaPage() {
         })}
       </div>
 
-      {/* Search */}
+      {/* Bigger Search */}
       <div className="relative">
-        <Search className="w-3.5 h-3.5 text-[#8A7865] absolute left-2.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[#8A7865] absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search titles..."
-          className="w-full rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] pl-8 pr-3 py-1.5 text-xs text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#8D7B68]"
+          placeholder="Search your movies, anime, books, games, episodes..."
+          className="w-full rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] pl-9 pr-3 py-2.5 text-sm text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E]"
         />
       </div>
 
@@ -144,10 +144,11 @@ export function MediaPage() {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     style={{
-                      backgroundColor: `${opt?.accent ?? "#7E7870"}1f`,
+                      backgroundColor: `${opt?.accent ?? "#7E7870"}26`,
+                      borderColor: `${opt?.accent ?? "#7E7870"}4d`,
                       color: opt?.accent ?? "#7E7870",
                     }}
-                    className="w-9 h-11 rounded-md flex items-center justify-center shrink-0 border border-[#2F261E]/15 overflow-hidden"
+                    className="w-9 h-11 rounded-md flex items-center justify-center shrink-0 border overflow-hidden"
                   >
                     {media.imageUrl && !brokenImages[entry.date] ? (
                       <>
@@ -163,7 +164,7 @@ export function MediaPage() {
                         />
                       </>
                     ) : (
-                      <MediaTypeIcon type={media.type} className="w-4 h-4" />
+                      <MediaTypeIcon type={media.type} className="w-5 h-5" />
                     )}
                   </div>
                   <div className="min-w-0">

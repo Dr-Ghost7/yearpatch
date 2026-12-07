@@ -28,6 +28,7 @@ interface JournalStoreState {
   activeMonth: number; // 1..12
   selectedDate: DateKey | null;
   selectedMediaDate: DateKey | null;
+  selectedNoteDate: DateKey | null;
   activeBrushMoodId: string | null; // null = inspect/tap mode, string = scribble brush active
   justScribbledDates: Record<DateKey, number>; // timestamp to trigger SVG draw animation
   settings: JournalSettings;
@@ -42,11 +43,20 @@ interface JournalStoreState {
   setActiveYear: (year: number) => void;
   openDaySheet: (dateKey: DateKey | null) => void;
   openMediaSheet: (dateKey: DateKey | null) => void;
+  openNoteSheet: (dateKey: DateKey | null) => void;
   setActiveBrushMoodId: (moodId: string | null) => void;
 
   paintMoodOnDate: (dateKey: DateKey, moodId: string) => void;
   appendHandStroke: (dateKey: DateKey, moodId: string, points: [number, number][]) => void;
   eraseMoodOnDate: (dateKey: DateKey) => void;
+  appendTrackerStroke: (
+    dateKey: DateKey,
+    trackerId: string,
+    optionId: string,
+    points: [number, number][]
+  ) => void;
+  setTrackerValue: (dateKey: DateKey, trackerId: string, optionId: string) => void;
+  eraseTrackerOnDate: (dateKey: DateKey, trackerId: string) => void;
   upsertDayEntry: (dateKey: DateKey, patch: Partial<Omit<DayEntry, "date" | "scribbleSeed">>) => void;
   clearDayEntry: (dateKey: DateKey) => void;
 
@@ -59,6 +69,7 @@ interface JournalStoreState {
 
   addDecoration: (decoration: Omit<PlacedDecoration, "id">) => void;
   moveDecoration: (id: string, x: number, y: number) => void;
+  rotateDecoration: (id: string) => void;
   removeDecoration: (id: string) => void;
 
   exportBackupJson: () => string;
@@ -84,6 +95,11 @@ function schedulePersist(state: JournalStoreState) {
 }
 
 function isEmptyEntry(entry: DayEntry): boolean {
+  const hasCustom = Boolean(entry.custom && Object.keys(entry.custom).length > 0);
+  const hasCustomStrokes = Boolean(
+    entry.customStrokes &&
+      Object.values(entry.customStrokes).some((arr) => arr && arr.length > 0)
+  );
   return (
     !entry.moodId &&
     (!entry.strokes || entry.strokes.length === 0) &&
@@ -93,7 +109,8 @@ function isEmptyEntry(entry: DayEntry): boolean {
     !entry.media &&
     !entry.highlightWord &&
     !entry.highlightNote &&
-    (!entry.custom || Object.keys(entry.custom).length === 0)
+    !hasCustom &&
+    !hasCustomStrokes
   );
 }
 
@@ -107,6 +124,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   activeMonth: initialMonth,
   selectedDate: null,
   selectedMediaDate: null,
+  selectedNoteDate: null,
   activeBrushMoodId: "radiant",
   justScribbledDates: {},
   settings: createDefaultSettings(),
@@ -134,6 +152,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
       isCoverClosed: true,
       selectedDate: null,
       selectedMediaDate: null,
+      selectedNoteDate: null,
     }),
   setPage: (page) => set({ currentPage: page }),
   setActiveMonth: (month) => set({ activeMonth: Math.min(12, Math.max(1, month)) }),
@@ -144,8 +163,12 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
     schedulePersist(get());
   },
 
-  openDaySheet: (dateKey) => set({ selectedDate: dateKey, selectedMediaDate: null }),
-  openMediaSheet: (dateKey) => set({ selectedMediaDate: dateKey, selectedDate: null }),
+  openDaySheet: (dateKey) =>
+    set({ selectedDate: dateKey, selectedMediaDate: null, selectedNoteDate: null }),
+  openMediaSheet: (dateKey) =>
+    set({ selectedMediaDate: dateKey, selectedDate: null, selectedNoteDate: null }),
+  openNoteSheet: (dateKey) =>
+    set({ selectedNoteDate: dateKey, selectedDate: null, selectedMediaDate: null }),
   setActiveBrushMoodId: (moodId) => set({ activeBrushMoodId: moodId }),
 
   paintMoodOnDate: (dateKey, moodId) => {
@@ -208,6 +231,97 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
         delete nextEntries[dateKey];
       } else {
         nextEntries[dateKey] = cleared;
+      }
+      return { entries: nextEntries };
+    });
+    schedulePersist(get());
+  },
+
+  appendTrackerStroke: (dateKey, trackerId, optionId, points) => {
+    if (points.length === 0) return;
+    set((s) => {
+      const existing = s.entries[dateKey];
+      const prevMap = existing?.customStrokes ?? {};
+      const prevStrokes = prevMap[trackerId] ?? [];
+      const nextStrokes = [...prevStrokes.slice(-29), { moodId: optionId, points }];
+
+      const patch: Partial<DayEntry> = {
+        customStrokes: { ...prevMap, [trackerId]: nextStrokes },
+      };
+      if (trackerId === "energy") {
+        patch.energy = Number(optionId) as DayEntry["energy"];
+      } else if (trackerId === "focus") {
+        patch.focus = optionId as DayEntry["focus"];
+      } else {
+        patch.custom = { ...(existing?.custom ?? {}), [trackerId]: optionId };
+      }
+
+      const nextEntry: DayEntry = {
+        ...(existing ?? {
+          date: dateKey,
+          scribbleSeed: seedFromDateKey(dateKey),
+          updatedAt: new Date().toISOString(),
+        }),
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      };
+      return { entries: { ...s.entries, [dateKey]: nextEntry } };
+    });
+    schedulePersist(get());
+  },
+
+  setTrackerValue: (dateKey, trackerId, optionId) => {
+    set((s) => {
+      const existing = s.entries[dateKey];
+      const nextMap = { ...(existing?.customStrokes ?? {}) };
+      delete nextMap[trackerId];
+      const patch: Partial<DayEntry> = {
+        customStrokes: Object.keys(nextMap).length > 0 ? nextMap : undefined,
+      };
+      if (trackerId === "energy") {
+        patch.energy = Number(optionId) as DayEntry["energy"];
+      } else if (trackerId === "focus") {
+        patch.focus = optionId as DayEntry["focus"];
+      } else {
+        patch.custom = { ...(existing?.custom ?? {}), [trackerId]: optionId };
+      }
+      const nextEntry: DayEntry = {
+        ...(existing ?? {
+          date: dateKey,
+          scribbleSeed: seedFromDateKey(dateKey),
+          updatedAt: new Date().toISOString(),
+        }),
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      };
+      return { entries: { ...s.entries, [dateKey]: nextEntry } };
+    });
+    schedulePersist(get());
+  },
+
+  eraseTrackerOnDate: (dateKey, trackerId) => {
+    set((s) => {
+      const existing = s.entries[dateKey];
+      if (!existing) return s;
+      const nextMap = { ...(existing.customStrokes ?? {}) };
+      delete nextMap[trackerId];
+      const nextCustom = { ...(existing.custom ?? {}) };
+      if (trackerId !== "energy" && trackerId !== "focus") {
+        delete nextCustom[trackerId];
+      }
+      const updated: DayEntry = {
+        ...existing,
+        energy: trackerId === "energy" ? undefined : existing.energy,
+        focus: trackerId === "focus" ? undefined : existing.focus,
+        custom: Object.keys(nextCustom).length > 0 ? nextCustom : undefined,
+        customStrokes: Object.keys(nextMap).length > 0 ? nextMap : undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      const nextEntries = { ...s.entries };
+      if (isEmptyEntry(updated)) {
+        delete nextEntries[dateKey];
+      } else {
+        nextEntries[dateKey] = updated;
       }
       return { entries: nextEntries };
     });
@@ -344,6 +458,15 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
               y: Math.min(92, Math.max(8, y)),
             }
           : d
+      ),
+    }));
+    schedulePersist(get());
+  },
+
+  rotateDecoration: (id) => {
+    set((s) => ({
+      decorations: s.decorations.map((d) =>
+        d.id === id ? { ...d, rotation: (d.rotation + 15) % 360 } : d
       ),
     }));
     schedulePersist(get());

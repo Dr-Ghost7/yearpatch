@@ -1,0 +1,140 @@
+"use client";
+
+import React, { useMemo } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import {
+  addDaysToDateKey,
+  getWeekdayIndex,
+  MONTH_ABBR_NAMES,
+  parseDateKey,
+  WEEKDAY_NAMES,
+} from "@/lib/dateGrid";
+import { useJournalStore } from "@/store/useJournalStore";
+
+export function NoteEntrySheet() {
+  const selectedNoteDate = useJournalStore((s) => s.selectedNoteDate);
+  const openNoteSheet = useJournalStore((s) => s.openNoteSheet);
+  const entries = useJournalStore((s) => s.entries);
+  const upsertDayEntry = useJournalStore((s) => s.upsertDayEntry);
+
+  const parsed = useMemo(
+    () => (selectedNoteDate ? parseDateKey(selectedNoteDate) : null),
+    [selectedNoteDate]
+  );
+
+  if (!selectedNoteDate || !parsed) return null;
+
+  const entry = entries[selectedNoteDate];
+  const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedNoteDate)];
+  const prettyDate = `${weekday}, ${MONTH_ABBR_NAMES[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
+
+  const hasNote = Boolean(entry?.highlightWord || entry?.highlightNote);
+
+  return (
+    <div
+      className="absolute inset-0 z-50 flex items-end justify-center bg-[#1F1811]/45 backdrop-blur-[2px]"
+      onClick={() => openNoteSheet(null)}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-h-[80%] flex flex-col rounded-t-3xl border-t border-[#CBBBA0] bg-[#FAF5EA] paper-surface shadow-2xl overflow-hidden"
+      >
+        <div className="shrink-0 px-3.5 pt-2.5 pb-2.5 border-b border-[#E4D9C3]">
+          <div className="w-9 h-1 rounded-full bg-[#CBBBA0] mx-auto mb-2" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => openNoteSheet(addDaysToDateKey(selectedNoteDate, -1))}
+                aria-label="Previous day"
+                className="w-7 h-7 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="min-w-0">
+                <h3 className="font-hand text-2xl font-bold text-[#2F261E] leading-none whitespace-nowrap">
+                  {prettyDate}
+                </h3>
+                <p className="font-mono-code text-[10px] text-[#766859]">
+                  {selectedNoteDate}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openNoteSheet(addDaysToDateKey(selectedNoteDate, 1))}
+                aria-label="Next day"
+                className="w-7 h-7 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => openNoteSheet(null)}
+              aria-label="Close note sheet"
+              className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-3.5 pt-3 pb-6 space-y-3">
+          <div className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/95 p-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A4C3E]">
+                Daily Note
+              </span>
+              {hasNote && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    upsertDayEntry(selectedNoteDate, {
+                      highlightWord: undefined,
+                      highlightNote: undefined,
+                    })
+                  }
+                  className="text-[11px] font-semibold text-[#9E4F4F]"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <input
+              type="text"
+              value={entry?.highlightWord ?? ""}
+              onChange={(e) =>
+                upsertDayEntry(selectedNoteDate, { highlightWord: e.target.value })
+              }
+              placeholder="Title, one word, or emoji..."
+              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-base font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68]"
+            />
+
+            <textarea
+              rows={4}
+              value={entry?.highlightNote ?? ""}
+              onChange={(e) =>
+                upsertDayEntry(selectedNoteDate, { highlightNote: e.target.value })
+              }
+              placeholder="Write whatever happened today..."
+              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-xs text-[#2F261E] leading-relaxed resize-none focus:outline-none focus:border-[#8D7B68]"
+            />
+          </div>
+
+          <div className="pt-1 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-[#8A7865]">Saved automatically</span>
+            <button
+              type="button"
+              onClick={() => openNoteSheet(null)}
+              className="rounded-xl bg-[#2F261E] px-5 py-2 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C] transition"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

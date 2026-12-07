@@ -19,7 +19,7 @@ import { useJournalStore } from "@/store/useJournalStore";
 
 const MON_FIRST_HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export function MonthSpreadPage() {
+export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
   const activeMonth = useJournalStore((s) => s.activeMonth);
@@ -57,7 +57,7 @@ export function MonthSpreadPage() {
     : null;
 
   return (
-    <div className="relative px-3 py-2.5 pb-5 space-y-2.5">
+    <div className={embedded ? "relative pb-4 space-y-2" : "relative px-3 py-2.5 pb-5 space-y-2.5"}>
       <DecorationLayer pageKey={pageKey} decorateMode={decorateMode} />
 
       {/* Month Header */}
@@ -98,6 +98,13 @@ export function MonthSpreadPage() {
           {decorateMode ? "Done" : "Stickers"}
         </button>
       </div>
+
+      {/* Decoration Drawer right at top so it's immediately visible */}
+      {decorateMode && (
+        <div className="relative z-30">
+          <DecorationDrawer pageKey={pageKey} />
+        </div>
+      )}
 
       {/* 12 Months Strip */}
       <div className="relative z-10 grid grid-cols-6 gap-1">
@@ -214,12 +221,6 @@ export function MonthSpreadPage() {
           </span>
         )}
       </div>
-
-      {decorateMode && (
-        <div className="relative z-10">
-          <DecorationDrawer pageKey={pageKey} />
-        </div>
-      )}
     </div>
   );
 }

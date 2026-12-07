@@ -181,6 +181,16 @@ export function parseAndValidateJournalImport(
       rawSettings.activeYear <= 2100
         ? rawSettings.activeYear
         : defaults.activeYear,
+    coverTheme:
+      rawSettings.coverTheme === "kraft" ||
+      rawSettings.coverTheme === "sage" ||
+      rawSettings.coverTheme === "rose" ||
+      rawSettings.coverTheme === "navy"
+        ? rawSettings.coverTheme
+        : "kraft",
+    coverDoodle: Array.isArray(rawSettings.coverDoodle)
+      ? (rawSettings.coverDoodle as [number, number][][])
+      : undefined,
     patternAccessibilityMode: Boolean(rawSettings.patternAccessibilityMode),
     moods,
     optionalPages:
@@ -275,6 +285,10 @@ export function parseAndValidateJournalImport(
       custom:
         raw.custom && typeof raw.custom === "object"
           ? (raw.custom as Record<string, string>)
+          : undefined,
+      customStrokes:
+        raw.customStrokes && typeof raw.customStrokes === "object"
+          ? (raw.customStrokes as DayEntry["customStrokes"])
           : undefined,
       scribbleSeed:
         typeof raw.scribbleSeed === "number" ? raw.scribbleSeed : seedFromDateKey(key),

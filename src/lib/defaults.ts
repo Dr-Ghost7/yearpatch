@@ -98,6 +98,7 @@ export function createDefaultSettings(year = new Date().getFullYear()): JournalS
     title: "YearPatch",
     ownerName: "My Journal",
     activeYear: year,
+    coverTheme: "kraft",
     patternAccessibilityMode: false,
     moods: DEFAULT_MOODS.map((m) => ({ ...m })),
     optionalPages: {

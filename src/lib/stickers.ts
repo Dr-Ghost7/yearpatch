@@ -62,15 +62,22 @@ export const WASHI_TAPES: WashiDefinition[] = [
 export const STICKER_CATALOG: StickerDefinition[] = [
   {
     id: "sticker-first-day",
-    name: "First Day",
-    description: "Logged your first day.",
+    name: "Gold Star",
+    description: "Ready for your cover or pages.",
     color: "#F4A261",
-    isUnlocked: ({ entries }) => Object.keys(entries).length >= 1,
+    isUnlocked: () => true,
+  },
+  {
+    id: "sticker-rainbow",
+    name: "Color Pop",
+    description: "Ready for your cover or pages.",
+    color: "#6D597A",
+    isUnlocked: () => true,
   },
   {
     id: "sticker-first-week",
     name: "Full Week",
-    description: "Logged all 7 days in a week.",
+    description: "Log all 7 days in a week.",
     color: "#8AB17D",
     isUnlocked: ({ year, entries, moods }) =>
       computeJournalInsights(year, entries, moods).fullWeeksCount >= 1,
@@ -78,45 +85,31 @@ export const STICKER_CATALOG: StickerDefinition[] = [
   {
     id: "sticker-first-month",
     name: "Full Month",
-    description: "Logged every day of a month.",
+    description: "Log every day of a month.",
     color: "#6C8EAD",
     isUnlocked: ({ year, entries, moods }) =>
       computeJournalInsights(year, entries, moods).fullMonthsCount >= 1,
   },
   {
     id: "sticker-rainy-cozy",
-    name: "Rainy Days",
-    description: "Logged 3 rainy or stormy days.",
+    name: "Rainy Tea",
+    description: "Log 2 rainy or stormy days.",
     color: "#5FA8B8",
     isUnlocked: ({ entries }) => {
       const count = Object.values(entries).filter(
         (e) => e.weather === "rain" || e.weather === "storm"
       ).length;
-      return count >= 3;
+      return count >= 2;
     },
   },
   {
     id: "sticker-media-buff",
-    name: "5 Stories",
-    description: "Logged 5 movies, books, games, or trips.",
+    name: "Story Pin",
+    description: "Log 2 movies, books, games, or trips.",
     color: "#E07A8B",
     isUnlocked: ({ entries }) => {
       const count = Object.values(entries).filter((e) => Boolean(e.media?.title)).length;
-      return count >= 5;
-    },
-  },
-  {
-    id: "sticker-rainbow",
-    name: "4+ Moods",
-    description: "Used at least 4 mood colors.",
-    color: "#6D597A",
-    isUnlocked: ({ entries }) => {
-      const distinct = new Set(
-        Object.values(entries)
-          .map((e) => e.moodId)
-          .filter((id): id is string => Boolean(id))
-      );
-      return distinct.size >= 4;
+      return count >= 2;
     },
   },
 ];

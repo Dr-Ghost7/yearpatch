@@ -1,24 +1,84 @@
 "use client";
 
-import React, { useState } from "react";
-import { BookOpen } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { BookOpen, Pen, RotateCcw, Sticker } from "lucide-react";
+import { DecorationDrawer, DecorationLayer } from "@/components/craft/DecorationLayer";
 import { useJournalStore } from "@/store/useJournalStore";
+import type { CoverThemeId } from "@/types/journal";
+
+const COVER_THEMES: Record<
+  CoverThemeId,
+  { label: string; bg: string; spine: string; band: string; swatch: string }
+> = {
+  kraft: {
+    label: "Kraft",
+    bg: "#E6D7BE",
+    spine: "#C8B493",
+    band: "#3C3127",
+    swatch: "#D7C09B",
+  },
+  sage: {
+    label: "Sage",
+    bg: "#CFDEC9",
+    spine: "#AEC4A5",
+    band: "#324531",
+    swatch: "#8AB17D",
+  },
+  rose: {
+    label: "Rose",
+    bg: "#EBD2D4",
+    spine: "#D1ACB0",
+    band: "#5B3238",
+    swatch: "#E07A8B",
+  },
+  navy: {
+    label: "Slate",
+    bg: "#CDD8E4",
+    spine: "#AABBC9",
+    band: "#273445",
+    swatch: "#6C8EAD",
+  },
+};
+
+function pointsToSvgPath(points: [number, number][]): string {
+  if (points.length === 0) return "";
+  if (points.length === 1) {
+    const [x, y] = points[0];
+    return `M ${x} ${y} L ${(x + 0.2).toFixed(1)} ${(y + 0.2).toFixed(1)}`;
+  }
+  return points.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`).join(" ");
+}
 
 /**
- * Private hardcover notebook front shown on load so entries stay hidden
- * until the user taps to open the diary.
+ * Interactive private hardcover shown on initial load.
+ * Users can pick cover color, doodle on the cover pad, stick washi/stickers,
+ * and tap Open Diary to swing the cover open.
  */
 export function NotebookCoverOverlay() {
   const isCoverClosed = useJournalStore((s) => s.isCoverClosed);
   const openCover = useJournalStore((s) => s.openCover);
   const settings = useJournalStore((s) => s.settings);
+  const updateSettings = useJournalStore((s) => s.updateSettings);
 
   const [opening, setOpening] = useState(false);
+  const [decorateMode, setDecorateMode] = useState(false);
+  const [doodleMode, setDoodleMode] = useState(false);
+  const [liveStroke, setLiveStroke] = useState<[number, number][] | null>(null);
+
+  const svgRef = useRef<SVGSVGElement>(null);
+  const strokeRef = useRef<[number, number][]>([]);
+  const drawingRef = useRef(false);
 
   if (!isCoverClosed && !opening) return null;
 
+  const activeThemeId: CoverThemeId = settings.coverTheme ?? "kraft";
+  const theme = COVER_THEMES[activeThemeId];
+  const savedStrokes = settings.coverDoodle ?? [];
+
   const handleOpen = () => {
     if (opening) return;
+    setDecorateMode(false);
+    setDoodleMode(false);
     setOpening(true);
     setTimeout(() => {
       openCover();
@@ -26,25 +86,112 @@ export function NotebookCoverOverlay() {
     }, 420);
   };
 
+  const getSvgPoint = (clientX: number, clientY: number): [number, number] | null => {
+    if (!svgRef.current) return null;
+    const rect = svgRef.current.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    const x = Math.min(198, Math.max(2, ((clientX - rect.left) / rect.width) * 200));
+    const y = Math.min(78, Math.max(2, ((clientY - rect.top) / rect.height) * 80));
+    return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+  };
+
+  const finishDoodle = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    const pts = strokeRef.current;
+    strokeRef.current = [];
+    setLiveStroke(null);
+    if (pts.length > 0) {
+      updateSettings({ coverDoodle: [...savedStrokes.slice(-19), pts] });
+    }
+  };
+
   return (
-    <button
-      type="button"
-      onClick={handleOpen}
-      aria-label="Open diary cover"
+    <div
+      style={{ backgroundColor: theme.bg }}
       className={[
-        "absolute inset-0 z-40 w-full h-full flex flex-col items-center justify-center p-6 text-center select-none cursor-pointer",
-        "bg-[#E6D7BE] bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.28),transparent_60%)]",
+        "absolute inset-0 z-40 w-full h-full flex flex-col justify-between p-4 pl-7 select-none overflow-hidden",
+        "bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.28),transparent_60%)]",
         opening ? "animate-cover-open pointer-events-none" : "",
       ].join(" ")}
     >
       {/* Left cloth spine shadow */}
-      <div className="absolute left-0 top-0 bottom-0 w-5 bg-gradient-to-r from-[#C8B493] to-transparent border-r border-[#CBB898]/60 pointer-events-none" />
+      <div
+        style={{
+          background: `linear-gradient(to right, ${theme.spine}, transparent)`,
+        }}
+        className="absolute left-0 top-0 bottom-0 w-5 border-r border-[#2F261E]/10 pointer-events-none"
+      />
 
       {/* Vertical elastic notebook band on right */}
-      <div className="absolute right-6 top-0 bottom-0 w-3 bg-[#3C3127] shadow-inner opacity-90 pointer-events-none" />
+      <div
+        style={{ backgroundColor: theme.band }}
+        className="absolute right-5 top-0 bottom-0 w-3 shadow-inner opacity-90 pointer-events-none"
+      />
 
-      {/* Centered paper bookplate */}
-      <div className="relative z-10 w-full max-w-[260px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-6 py-8 shadow-[0_10px_28px_rgba(47,38,30,0.16)] space-y-3">
+      {/* Working Washi & Sticker layer on the Cover */}
+      <DecorationLayer pageKey="cover" decorateMode={decorateMode} />
+
+      {/* Top Interactive Controls */}
+      <div className="relative z-30 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setDoodleMode((v) => !v);
+              setDecorateMode(false);
+            }}
+            className={[
+              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition shadow-xs",
+              doodleMode
+                ? "bg-[#2F261E] text-[#FAF5EA]"
+                : "bg-[#FAF5EA]/90 text-[#4D3F32] hover:bg-[#FAF5EA]",
+            ].join(" ")}
+          >
+            <Pen className="w-3 h-3" />
+            {doodleMode ? "Done Drawing" : "Doodle"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDecorateMode((v) => !v);
+              setDoodleMode(false);
+            }}
+            className={[
+              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition shadow-xs",
+              decorateMode
+                ? "bg-[#C85A32] text-[#FAF5EA]"
+                : "bg-[#FAF5EA]/90 text-[#4D3F32] hover:bg-[#FAF5EA]",
+            ].join(" ")}
+          >
+            <Sticker className="w-3 h-3" />
+            {decorateMode ? "Done" : "Stickers"}
+          </button>
+        </div>
+
+        {savedStrokes.length > 0 && (
+          <button
+            type="button"
+            onClick={() => updateSettings({ coverDoodle: [] })}
+            aria-label="Clear cover doodle"
+            className="inline-flex items-center gap-1 rounded-full bg-[#FAF5EA]/85 px-2 py-1 text-[10px] font-semibold text-[#6B5B4B] hover:bg-[#FAF5EA]"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Clear ink
+          </button>
+        )}
+      </div>
+
+      {/* Optional Stickers Drawer right at top */}
+      {decorateMode && (
+        <div className="relative z-30 mt-2">
+          <DecorationDrawer pageKey="cover" />
+        </div>
+      )}
+
+      {/* Centered Bookplate + Interactive Cover Doodle Pad */}
+      <div className="relative z-10 my-auto mx-auto w-full max-w-[270px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-5 py-6 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2.5">
         <div className="absolute inset-2 rounded-lg border border-dashed border-[#DFD2BA] pointer-events-none" />
 
         <p className="relative text-[10px] uppercase tracking-[0.22em] font-bold text-[#8A7865]">
@@ -57,17 +204,114 @@ export function NotebookCoverOverlay() {
           {settings.ownerName} • {settings.activeYear}
         </p>
 
-        <div className="relative pt-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2F261E] px-4 py-1.5 text-xs font-bold text-[#FAF5EA] shadow-xs">
+        {/* Interactive Freehand Doodle Box on the Cover */}
+        <div className="relative pt-1">
+          <svg
+            ref={svgRef}
+            viewBox="0 0 200 80"
+            onPointerDown={(e) => {
+              if (!doodleMode) return;
+              const pt = getSvgPoint(e.clientX, e.clientY);
+              if (!pt) return;
+              drawingRef.current = true;
+              strokeRef.current = [pt];
+              setLiveStroke([pt]);
+            }}
+            onPointerMove={(e) => {
+              if (!doodleMode || !drawingRef.current) return;
+              const pt = getSvgPoint(e.clientX, e.clientY);
+              if (!pt) return;
+              const prev = strokeRef.current[strokeRef.current.length - 1];
+              if (prev) {
+                const dx = pt[0] - prev[0];
+                const dy = pt[1] - prev[1];
+                if (dx * dx + dy * dy < 3) return;
+              }
+              const next = [...strokeRef.current, pt];
+              strokeRef.current = next;
+              setLiveStroke(next);
+            }}
+            onPointerUp={finishDoodle}
+            onPointerCancel={finishDoodle}
+            onPointerLeave={finishDoodle}
+            className={[
+              "w-full h-16 rounded-lg border border-dashed transition",
+              doodleMode
+                ? "border-[#C85A32] bg-[#FFFDF8] touch-none cursor-crosshair"
+                : "border-[#E4D9C3] bg-[#FFFDF8]/60",
+            ].join(" ")}
+          >
+            {savedStrokes.length === 0 && !liveStroke && (
+              <text
+                x="100"
+                y="44"
+                textAnchor="middle"
+                className="fill-[#B0A08B] text-[10px] font-medium"
+              >
+                {doodleMode ? "Draw a doodle here..." : "Tap Doodle above to sketch"}
+              </text>
+            )}
+            {savedStrokes.map((pts, idx) => (
+              <path
+                key={idx}
+                d={pointsToSvgPath(pts)}
+                fill="none"
+                stroke="#2F261E"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ))}
+            {liveStroke && (
+              <path
+                d={pointsToSvgPath(liveStroke)}
+                fill="none"
+                stroke="#C85A32"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+          </svg>
+        </div>
+
+        <div className="relative pt-1">
+          <button
+            type="button"
+            onClick={handleOpen}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#2F261E] px-5 py-2 text-xs font-bold text-[#FAF5EA] shadow-sm hover:bg-[#43372C] active:scale-95 transition"
+          >
             <BookOpen className="w-3.5 h-3.5" />
-            Tap to open
-          </span>
+            Open Diary
+          </button>
         </div>
       </div>
 
-      <p className="relative z-10 mt-6 text-[11px] font-medium text-[#6B5B4B]">
-        Private &amp; stored on this device
-      </p>
-    </button>
+      {/* Bottom Cover Theme Color Swatches */}
+      <div className="relative z-30 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 rounded-full bg-[#FAF5EA]/85 px-2.5 py-1">
+          <span className="text-[10px] font-semibold text-[#6B5B4B]">Cover:</span>
+          {(Object.keys(COVER_THEMES) as CoverThemeId[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => updateSettings({ coverTheme: id })}
+              aria-label={`${COVER_THEMES[id].label} cover`}
+              style={{ backgroundColor: COVER_THEMES[id].swatch }}
+              className={[
+                "w-4 h-4 rounded-full border transition",
+                activeThemeId === id
+                  ? "border-[#2F261E] ring-1 ring-[#2F261E] scale-110"
+                  : "border-[#2F261E]/25",
+              ].join(" ")}
+            />
+          ))}
+        </div>
+
+        <span className="text-[10px] font-medium text-[#5A4C3E] pr-4">
+          Private on device
+        </span>
+      </div>
+    </div>
   );
 }
