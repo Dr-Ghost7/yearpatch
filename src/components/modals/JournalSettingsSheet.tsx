@@ -59,14 +59,14 @@ export function JournalSettingsSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F1811]/45 backdrop-blur-[2px]"
+      className="absolute inset-0 z-50 flex items-end justify-center bg-[#1F1811]/45 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[440px] max-h-[88dvh] overflow-y-auto rounded-t-3xl border-t-2 border-x border-[#CBBBA0] bg-[#FAF5EA] paper-surface p-4 pb-8 shadow-2xl space-y-5"
+        className="w-full max-h-[88%] flex flex-col rounded-t-3xl border-t border-[#CBBBA0] bg-[#FAF5EA] paper-surface shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-[#E4D9C3] pb-3">
+        <div className="shrink-0 px-4 pt-3 pb-3 border-b border-[#E4D9C3] flex items-center justify-between">
           <div>
             <h3 className="font-hand text-3xl font-bold text-[#2F261E] leading-none">
               Settings &amp; Backup
@@ -84,6 +84,8 @@ export function JournalSettingsSheet({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 pt-3 pb-8 space-y-5">
 
         {/* Cover Details */}
         <section className="space-y-2">
@@ -342,6 +344,7 @@ export function JournalSettingsSheet({
             Blank Journal
           </button>
         </section>
+        </div>
       </div>
     </div>
   );

@@ -41,15 +41,16 @@ export function DayEntrySheet() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F1811]/45 backdrop-blur-[2px]"
+      className="absolute inset-0 z-50 flex items-end justify-center bg-[#1F1811]/45 backdrop-blur-[2px]"
       onClick={() => openDaySheet(null)}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[430px] max-h-[86dvh] overflow-y-auto rounded-t-3xl border-t-2 border-x border-[#CBBBA0] bg-[#FAF5EA] paper-surface p-3.5 pb-6 shadow-2xl"
+        className="w-full max-h-[86%] flex flex-col rounded-t-3xl border-t border-[#CBBBA0] bg-[#FAF5EA] paper-surface shadow-2xl overflow-hidden"
       >
-        <div className="w-9 h-1 rounded-full bg-[#CBBBA0] mx-auto mb-2.5" />
-        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E4D9C3]">
+        <div className="shrink-0 px-3.5 pt-2.5 pb-2.5 border-b border-[#E4D9C3]">
+          <div className="w-9 h-1 rounded-full bg-[#CBBBA0] mx-auto mb-2" />
+          <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
@@ -95,9 +96,10 @@ export function DayEntrySheet() {
               <X className="w-4 h-4" />
             </button>
           </div>
+          </div>
         </div>
 
-        <div className="space-y-3 pt-2.5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-3.5 pt-2.5 pb-6 space-y-3">
           {/* Mood */}
           <section>
             <div className="flex items-center justify-between mb-1">
