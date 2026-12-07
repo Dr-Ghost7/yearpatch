@@ -2,7 +2,8 @@
 
 import React, { useMemo } from "react";
 import { ChevronLeft, ChevronRight, Trash2, X } from "lucide-react";
-import { BatteryFillIcon, WeatherIcon } from "@/components/craft/CraftIcons";
+import { WeatherIcon } from "@/components/craft/CraftIcons";
+import { InteractiveBattery } from "@/components/craft/InteractiveBattery";
 import { MediaEditorFields } from "@/components/craft/MediaEditorFields";
 import {
   addDaysToDateKey,
@@ -13,7 +14,7 @@ import {
 } from "@/lib/dateGrid";
 import { WEATHER_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
-import type { EnergyLevel, FocusStatus } from "@/types/journal";
+import type { FocusStatus } from "@/types/journal";
 
 export function DayEntrySheet() {
   const selectedDate = useJournalStore((s) => s.selectedDate);
@@ -173,33 +174,15 @@ export function DayEntrySheet() {
             <div className="grid grid-cols-1 gap-2.5">
               {settings.optionalPages.energy && (
                 <section>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-[#5A4C3E] mb-1">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-[#5A4C3E] mb-1.5">
                     Energy
                   </span>
-                  <div className="flex items-center gap-1.5">
-                    {([1, 2, 3, 4, 5] as EnergyLevel[]).map((lvl) => {
-                      const selected = entry?.energy === lvl;
-                      return (
-                        <button
-                          key={lvl}
-                          type="button"
-                          onClick={() =>
-                            upsertDayEntry(selectedDate, {
-                              energy: selected ? undefined : lvl,
-                            })
-                          }
-                          className={[
-                            "flex-1 flex items-center justify-center gap-1 rounded-xl border py-1.5 transition",
-                            selected
-                              ? "border-[#2F261E] bg-[#FFFDF7] ring-1 ring-[#2F261E]"
-                              : "border-[#DDD0B8] bg-[#FFFDF7]/80",
-                          ].join(" ")}
-                        >
-                          <BatteryFillIcon level={lvl} className="w-5 h-2.5 text-[#2F261E]" />
-                          <span className="text-[10px] font-bold">{lvl}</span>
-                        </button>
-                      );
-                    })}
+                  <div className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/85 py-2.5">
+                    <InteractiveBattery
+                      value={entry?.energy}
+                      onChange={(next) => upsertDayEntry(selectedDate, { energy: next })}
+                      size="md"
+                    />
                   </div>
                 </section>
               )}

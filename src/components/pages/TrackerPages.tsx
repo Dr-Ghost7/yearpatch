@@ -1,23 +1,35 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Eraser, PenLine } from "lucide-react";
+import { Eraser, PenLine, X } from "lucide-react";
+import { BatteryFillIcon } from "@/components/craft/CraftIcons";
+import { InteractiveBattery } from "@/components/craft/InteractiveBattery";
 import { ERASER_BRUSH_ID, useHandPainter } from "@/components/craft/useHandPainter";
 import {
   buildMonthCalendarWeeks,
   buildYearGridMatrix,
   getLocalTodayKey,
+  MONTH_ABBR_NAMES,
   MONTH_NAMES,
   MONTH_SHORT_NAMES,
+  parseDateKey,
 } from "@/lib/dateGrid";
 import { useJournalStore } from "@/store/useJournalStore";
-import type { CustomTrackerConfig, DayEntry, HandStroke } from "@/types/journal";
+import type { CustomTrackerConfig, DateKey, DayEntry, EnergyLevel, HandStroke } from "@/types/journal";
 
 interface TrackerOptionItem {
   id: string;
   label: string;
   color: string;
 }
+
+const ENERGY_COLORS: Record<EnergyLevel, string> = {
+  1: "#D97757",
+  2: "#E49A5A",
+  3: "#E3BA58",
+  4: "#8AB17D",
+  5: "#5E9B76",
+};
 
 function pointsToSvgPath(points: [number, number][]): string {
   if (points.length === 0) return "";
@@ -414,29 +426,249 @@ function PaintableTrackerPage({
   );
 }
 
-const ENERGY_OPTIONS: TrackerOptionItem[] = [
-  { id: "1", label: "1 Low", color: "#D97757" },
-  { id: "2", label: "2 Dim", color: "#E49A5A" },
-  { id: "3", label: "3 Mid", color: "#E3BA58" },
-  { id: "4", label: "4 Good", color: "#8AB17D" },
-  { id: "5", label: "5 Full", color: "#5E9B76" },
-];
-
 const FOCUS_OPTIONS: TrackerOptionItem[] = [
   { id: "done", label: "Done", color: "#5B8E7D" },
   { id: "partly", label: "Partly", color: "#E49A5A" },
   { id: "rest", label: "Not today", color: "#B8A99A" },
 ];
 
+/**
+ * Energy keeps the tactile Battery UI: tapping any day box opens an empty/saved
+ * 5-part battery popup where clicking bars selects or deselects your energy.
+ */
 export function EnergyPage() {
+  const settings = useJournalStore((s) => s.settings);
+  const entries = useJournalStore((s) => s.entries);
+  const activeMonth = useJournalStore((s) => s.activeMonth);
+  const setActiveMonth = useJournalStore((s) => s.setActiveMonth);
+  const upsertDayEntry = useJournalStore((s) => s.upsertDayEntry);
+
+  const [viewMode, setViewMode] = useState<"month" | "year">("month");
+  const [batteryPopupDate, setBatteryPopupDate] = useState<DateKey | null>(null);
+
+  const todayKey = getLocalTodayKey();
+  const weeks = useMemo(
+    () => buildMonthCalendarWeeks(settings.activeYear, activeMonth, true),
+    [settings.activeYear, activeMonth]
+  );
+  const matrix = useMemo(
+    () => buildYearGridMatrix(settings.activeYear),
+    [settings.activeYear]
+  );
+
+  const parsedPopup = batteryPopupDate ? parseDateKey(batteryPopupDate) : null;
+  const popupEnergy = batteryPopupDate ? entries[batteryPopupDate]?.energy : undefined;
+
   return (
-    <PaintableTrackerPage
-      trackerId="energy"
-      title="Energy"
-      subtitle="Color your daily battery level (1–5)."
-      options={ENERGY_OPTIONS}
-      getOptionId={(entry) => (entry?.energy ? String(entry.energy) : undefined)}
-    />
+    <div className="relative px-3 py-2.5 pb-4 space-y-2.5 min-h-full">
+      {/* Header + Month/Year Toggle */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
+            Energy Battery
+          </h2>
+          <p className="text-[11px] text-[#766859] truncate">
+            Tap any day box to charge or drain its battery.
+          </p>
+        </div>
+
+        <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5 shrink-0">
+          {(["month", "year"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setViewMode(mode)}
+              className={[
+                "rounded-md px-2.5 py-1 text-[11px] font-bold capitalize transition",
+                viewMode === mode
+                  ? "bg-[#2F261E] text-[#FAF5EA]"
+                  : "text-[#6B5B4B] hover:text-[#2F261E]",
+              ].join(" ")}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {viewMode === "month" ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <button
+              type="button"
+              onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-[#EFE6D5]"
+            >
+              ‹
+            </button>
+            <span className="font-hand text-2xl font-bold text-[#2F261E]">
+              {MONTH_NAMES[activeMonth - 1]} {settings.activeYear}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveMonth(activeMonth === 12 ? 1 : activeMonth + 1)}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-[#EFE6D5]"
+            >
+              ›
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            {weeks.map((week, wIdx) => (
+              <div key={wIdx} className="grid grid-cols-7 gap-1">
+                {week.map((cell, cIdx) => {
+                  if (!cell.dateKey || !cell.dayNumber) {
+                    return (
+                      <div
+                        key={`e-pad-${wIdx}-${cIdx}`}
+                        className="aspect-square rounded-[3px] bg-[#EFE7D6]/35"
+                      />
+                    );
+                  }
+                  const energy = entries[cell.dateKey]?.energy;
+                  return (
+                    <button
+                      key={cell.dateKey}
+                      type="button"
+                      onClick={() => setBatteryPopupDate(cell.dateKey!)}
+                      aria-label={`${cell.dateKey}${energy ? `, energy ${energy} of 5` : ", empty battery"}`}
+                      className={[
+                        "aspect-square rounded-[4px] border flex flex-col items-center justify-center gap-0.5 transition active:scale-95",
+                        energy
+                          ? "border-[#8D7B68]/55 bg-[#FAF5EA]"
+                          : "border-[#DDD0B8] bg-[#FFFDF8] hover:border-[#9E8B76]",
+                        cell.dateKey === todayKey ? "ring-1 ring-[#C85A32]" : "",
+                      ].join(" ")}
+                    >
+                      <span className="text-[10px] font-bold text-[#5A4C3E] leading-none">
+                        {cell.dayNumber}
+                      </span>
+                      {energy ? (
+                        <BatteryFillIcon level={energy} className="w-5 h-2.5 text-[#2F261E]" />
+                      ) : (
+                        <span className="text-[9px] text-[#C2B49E]">—</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div>
+          <div className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
+            <div />
+            {MONTH_SHORT_NAMES.map((m, idx) => (
+              <div
+                key={idx}
+                className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
+              >
+                {m}
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-[2px]">
+            {matrix.map((row, rowIdx) => (
+              <div
+                key={rowIdx}
+                className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
+              >
+                <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
+                  {rowIdx + 1}
+                </span>
+                {row.map((dateKey, colIdx) => {
+                  if (!dateKey) {
+                    return (
+                      <div
+                        key={`ey-empty-${rowIdx}-${colIdx}`}
+                        className="h-[14px] rounded-[2px] bg-[#EAE0CC]/35"
+                      />
+                    );
+                  }
+                  const energy = entries[dateKey]?.energy;
+                  return (
+                    <button
+                      key={dateKey}
+                      type="button"
+                      onClick={() => setBatteryPopupDate(dateKey)}
+                      aria-label={`${dateKey}${energy ? `, energy ${energy} of 5` : ""}`}
+                      style={{
+                        backgroundColor: energy ? ENERGY_COLORS[energy] : undefined,
+                      }}
+                      className={[
+                        "h-[14px] w-full rounded-[2px] border transition active:scale-90",
+                        energy
+                          ? "border-[#5D4C3B]/45"
+                          : "border-[#D4C7AF]/65 bg-[#FFFDF8]/80 hover:border-[#8D7B68]",
+                        dateKey === todayKey ? "ring-1 ring-[#C85A32]" : "",
+                      ].join(" ")}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Interactive 5-Part Battery Popup when clicking any date box */}
+      {batteryPopupDate && parsedPopup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1811]/45 backdrop-blur-[2px] p-4"
+          onClick={() => setBatteryPopupDate(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[330px] rounded-2xl border border-[#CBBBA0] bg-[#FAF5EA] paper-surface p-4 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
+                  {MONTH_ABBR_NAMES[parsedPopup.month - 1]} {parsedPopup.day},{" "}
+                  {parsedPopup.year}
+                </h3>
+                <p className="text-[11px] text-[#766859] mt-0.5">
+                  Tap bars to fill or empty
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBatteryPopupDate(null)}
+                aria-label="Close battery popup"
+                className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <InteractiveBattery
+              value={popupEnergy}
+              onChange={(next) => upsertDayEntry(batteryPopupDate, { energy: next })}
+              size="lg"
+            />
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => upsertDayEntry(batteryPopupDate, { energy: undefined })}
+                className="text-xs font-semibold text-[#9E4F4F]"
+              >
+                Empty
+              </button>
+              <button
+                type="button"
+                onClick={() => setBatteryPopupDate(null)}
+                className="rounded-xl bg-[#2F261E] px-4 py-1.5 text-xs font-bold text-[#FAF5EA]"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
