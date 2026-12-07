@@ -11,7 +11,7 @@ import type { MediaType } from "@/types/journal";
 export function MediaPage() {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
-  const openDaySheet = useJournalStore((s) => s.openDaySheet);
+  const openMediaSheet = useJournalStore((s) => s.openMediaSheet);
 
   const [filterType, setFilterType] = useState<MediaType | "all">("all");
   const [query, setQuery] = useState("");
@@ -59,7 +59,7 @@ export function MediaPage() {
 
         <button
           type="button"
-          onClick={() => openDaySheet(todayKey)}
+          onClick={() => openMediaSheet(todayKey)}
           className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#2F261E] px-3 py-1.5 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C]"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -137,7 +137,7 @@ export function MediaPage() {
               <button
                 key={entry.date}
                 type="button"
-                onClick={() => openDaySheet(entry.date)}
+                onClick={() => openMediaSheet(entry.date)}
                 className="w-full text-left rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/95 px-3 py-2 shadow-xs hover:border-[#A8967E] transition flex items-center justify-between gap-2.5"
               >
                 <div className="flex items-center gap-2.5 min-w-0">

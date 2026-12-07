@@ -1,12 +1,9 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { ChevronLeft, ChevronRight, Heart, Trash2, X } from "lucide-react";
-import {
-  BatteryFillIcon,
-  MediaTypeIcon,
-  WeatherIcon,
-} from "@/components/craft/CraftIcons";
+import { ChevronLeft, ChevronRight, Trash2, X } from "lucide-react";
+import { BatteryFillIcon, WeatherIcon } from "@/components/craft/CraftIcons";
+import { MediaEditorFields } from "@/components/craft/MediaEditorFields";
 import {
   addDaysToDateKey,
   getWeekdayIndex,
@@ -14,9 +11,9 @@ import {
   parseDateKey,
   WEEKDAY_NAMES,
 } from "@/lib/dateGrid";
-import { MEDIA_OPTIONS, WEATHER_OPTIONS } from "@/lib/defaults";
+import { WEATHER_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
-import type { EnergyLevel, FocusStatus, MediaType } from "@/types/journal";
+import type { EnergyLevel, FocusStatus } from "@/types/journal";
 
 export function DayEntrySheet() {
   const selectedDate = useJournalStore((s) => s.selectedDate);
@@ -249,103 +246,13 @@ export function DayEntrySheet() {
 
           {/* Media / Outings */}
           {settings.optionalPages.media && (
-            <section className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/90 p-2.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A4C3E]">
-                  Media / Outing
-                </span>
-                {entry?.media && (
-                  <button
-                    type="button"
-                    onClick={() => upsertDayEntry(selectedDate, { media: undefined })}
-                    className="text-[11px] font-semibold text-[#9E4F4F]"
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-1">
-                {MEDIA_OPTIONS.map((opt) => {
-                  const selected = entry?.media?.type === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() =>
-                        upsertDayEntry(selectedDate, {
-                          media: {
-                            type: opt.id as MediaType,
-                            title: entry?.media?.title ?? "",
-                            rating: entry?.media?.rating,
-                          },
-                        })
-                      }
-                      className={[
-                        "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold transition",
-                        selected
-                          ? "border-[#2F261E] bg-[#FFF4E0] ring-1 ring-[#2F261E]"
-                          : "border-[#E4D9C3] bg-[#FAF5EA] text-[#5A4C3E]",
-                      ].join(" ")}
-                    >
-                      <span style={{ color: opt.accent }}>
-                        <MediaTypeIcon type={opt.id} className="w-3 h-3" />
-                      </span>
-                      {opt.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={entry?.media?.title ?? ""}
-                  onChange={(e) =>
-                    upsertDayEntry(selectedDate, {
-                      media: {
-                        type: entry?.media?.type ?? "book",
-                        title: e.target.value,
-                        rating: entry?.media?.rating,
-                      },
-                    })
-                  }
-                  placeholder="Title (e.g. Spirited Away, Stardew)..."
-                  className="flex-1 min-w-0 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1.5 text-xs text-[#2F261E] focus:outline-none focus:border-[#8D7B68]"
-                />
-
-                <div className="flex items-center gap-0.5 shrink-0">
-                  {([1, 2, 3, 4, 5] as const).map((star) => {
-                    const active = (entry?.media?.rating ?? 0) >= star;
-                    return (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() =>
-                          upsertDayEntry(selectedDate, {
-                            media: {
-                              type: entry?.media?.type ?? "book",
-                              title: entry?.media?.title ?? "",
-                              rating: entry?.media?.rating === star ? undefined : star,
-                            },
-                          })
-                        }
-                        aria-label={`Rate ${star} hearts`}
-                        className="p-0.5"
-                      >
-                        <Heart
-                          className={[
-                            "w-3.5 h-3.5 transition",
-                            active
-                              ? "fill-[#E07A8B] text-[#E07A8B]"
-                              : "text-[#D4C5AC]",
-                          ].join(" ")}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            <section className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/90 p-2.5">
+              <MediaEditorFields
+                media={entry?.media}
+                onChange={(nextMedia) =>
+                  upsertDayEntry(selectedDate, { media: nextMedia })
+                }
+              />
             </section>
           )}
 

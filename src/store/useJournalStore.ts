@@ -25,6 +25,7 @@ interface JournalStoreState {
   currentPage: PageId;
   activeMonth: number; // 1..12
   selectedDate: DateKey | null;
+  selectedMediaDate: DateKey | null;
   activeBrushMoodId: string | null; // null = inspect/tap mode, string = scribble brush active
   justScribbledDates: Record<DateKey, number>; // timestamp to trigger SVG draw animation
   settings: JournalSettings;
@@ -36,6 +37,7 @@ interface JournalStoreState {
   setActiveMonth: (month: number) => void;
   setActiveYear: (year: number) => void;
   openDaySheet: (dateKey: DateKey | null) => void;
+  openMediaSheet: (dateKey: DateKey | null) => void;
   setActiveBrushMoodId: (moodId: string | null) => void;
 
   paintMoodOnDate: (dateKey: DateKey, moodId: string) => void;
@@ -98,6 +100,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   currentPage: "year",
   activeMonth: initialMonth,
   selectedDate: null,
+  selectedMediaDate: null,
   activeBrushMoodId: "radiant",
   justScribbledDates: {},
   settings: createDefaultSettings(),
@@ -128,7 +131,8 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
     schedulePersist(get());
   },
 
-  openDaySheet: (dateKey) => set({ selectedDate: dateKey }),
+  openDaySheet: (dateKey) => set({ selectedDate: dateKey, selectedMediaDate: null }),
+  openMediaSheet: (dateKey) => set({ selectedMediaDate: dateKey, selectedDate: null }),
   setActiveBrushMoodId: (moodId) => set({ activeBrushMoodId: moodId }),
 
   paintMoodOnDate: (dateKey, moodId) => {

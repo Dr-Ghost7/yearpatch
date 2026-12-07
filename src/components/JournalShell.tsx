@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { DayEntrySheet } from "@/components/modals/DayEntrySheet";
 import { JournalSettingsSheet } from "@/components/modals/JournalSettingsSheet";
+import { MediaEntrySheet } from "@/components/modals/MediaEntrySheet";
 import { CoverPage } from "@/components/pages/CoverPage";
 import { HighlightsPage } from "@/components/pages/HighlightsPage";
 import { MediaPage } from "@/components/pages/MediaPage";
@@ -193,6 +194,7 @@ export function JournalShell() {
         </nav>
 
         <DayEntrySheet />
+        <MediaEntrySheet />
         <JournalSettingsSheet
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
