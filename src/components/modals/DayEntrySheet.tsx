@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { ChevronLeft, ChevronRight, Trash2, X } from "lucide-react";
 import { WeatherIcon } from "@/components/craft/CraftIcons";
+import { DayLockStatus } from "@/components/craft/DayLockStatus";
 import { InteractiveBattery } from "@/components/craft/InteractiveBattery";
 import { MediaEditorFields } from "@/components/craft/MediaEditorFields";
 import { PatternSwatch } from "@/components/craft/PatternOverlay";
@@ -19,6 +20,7 @@ import type { FocusStatus } from "@/types/journal";
 
 export function DayEntrySheet() {
   const selectedDate = useJournalStore((s) => s.selectedDate);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
@@ -32,6 +34,7 @@ export function DayEntrySheet() {
 
   if (!selectedDate || !parsed) return null;
 
+  const isToday = selectedDate === todayKey;
   const entry = entries[selectedDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedDate)];
   const prettyDate = `${weekday}, ${MONTH_ABBR_NAMES[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
@@ -76,7 +79,16 @@ export function DayEntrySheet() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {entry && (
+            {!isToday && (
+              <button
+                type="button"
+                onClick={() => openDaySheet(todayKey)}
+                className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2 py-0.5 text-[10px] font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
+              >
+                Today
+              </button>
+            )}
+            {entry && isToday && (
               <button
                 type="button"
                 onClick={() => clearDayEntry(selectedDate)}
@@ -96,6 +108,10 @@ export function DayEntrySheet() {
             </button>
           </div>
           </div>
+
+          <div className="mt-2">
+            <DayLockStatus dateKey={selectedDate} />
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-3.5 pt-2.5 pb-6 space-y-3">
@@ -113,13 +129,14 @@ export function DayEntrySheet() {
                   <button
                     key={mood.id}
                     type="button"
+                    disabled={!isToday}
                     onClick={() =>
                       upsertDayEntry(selectedDate, {
                         moodId: selected ? undefined : mood.id,
                       })
                     }
                     className={[
-                      "flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs font-bold transition",
+                      "flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs font-bold transition disabled:opacity-70",
                       selected
                         ? "border-[#2F261E] bg-[#FFFDF7] ring-1 ring-[#2F261E]"
                         : "border-[#DDD0B8] bg-[#FFFDF7]/80 hover:border-[#A8967E]",
@@ -148,13 +165,14 @@ export function DayEntrySheet() {
                   <button
                     key={w.id}
                     type="button"
+                    disabled={!isToday}
                     onClick={() =>
                       upsertDayEntry(selectedDate, {
                         weather: selected ? undefined : w.id,
                       })
                     }
                     className={[
-                      "flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition",
+                      "flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-70",
                       selected
                         ? "border-[#2F261E] bg-[#FFFDF7] ring-1 ring-[#2F261E]"
                         : "border-[#DDD0B8] bg-[#FFFDF7]/80 hover:border-[#A8967E]",
@@ -181,6 +199,7 @@ export function DayEntrySheet() {
                   <div className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/85 py-2.5">
                     <InteractiveBattery
                       value={entry?.energy}
+                      disabled={!isToday}
                       onChange={(next) => upsertDayEntry(selectedDate, { energy: next })}
                       size="md"
                     />
@@ -206,13 +225,14 @@ export function DayEntrySheet() {
                         <button
                           key={opt.id}
                           type="button"
+                          disabled={!isToday}
                           onClick={() =>
                             upsertDayEntry(selectedDate, {
                               focus: selected ? undefined : opt.id,
                             })
                           }
                           className={[
-                            "rounded-xl border py-1.5 text-xs font-bold transition",
+                            "rounded-xl border py-1.5 text-xs font-bold transition disabled:opacity-70",
                             selected
                               ? "border-[#2F261E] bg-[#2F261E] text-[#FAF5EA]"
                               : "border-[#DDD0B8] bg-[#FFFDF7]/80 text-[#5A4C3E]",
@@ -233,6 +253,7 @@ export function DayEntrySheet() {
             <section className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/90 p-2.5">
               <MediaEditorFields
                 media={entry?.media}
+                disabled={!isToday}
                 onChange={(nextMedia) =>
                   upsertDayEntry(selectedDate, { media: nextMedia })
                 }
@@ -248,21 +269,25 @@ export function DayEntrySheet() {
               </span>
               <input
                 type="text"
+                readOnly={!isToday}
+                disabled={!isToday}
                 value={entry?.highlightWord ?? ""}
                 onChange={(e) =>
                   upsertDayEntry(selectedDate, { highlightWord: e.target.value })
                 }
-                placeholder="One word (e.g. Coffee, Cozy)"
-                className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1 text-sm font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68]"
+                placeholder={isToday ? "One word (e.g. Coffee, Cozy)" : "No word logged"}
+                className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1 text-sm font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
               />
               <input
                 type="text"
+                readOnly={!isToday}
+                disabled={!isToday}
                 value={entry?.highlightNote ?? ""}
                 onChange={(e) =>
                   upsertDayEntry(selectedDate, { highlightNote: e.target.value })
                 }
-                placeholder="One short line about today..."
-                className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1.5 text-xs text-[#2F261E] focus:outline-none focus:border-[#8D7B68]"
+                placeholder={isToday ? "One short line about today..." : "No note logged"}
+                className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1.5 text-xs text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
               />
             </section>
           )}
@@ -283,6 +308,7 @@ export function DayEntrySheet() {
                       <button
                         key={opt.id}
                         type="button"
+                        disabled={!isToday}
                         onClick={() => {
                           if (selected) {
                             delete nextCustom[tracker.id];
@@ -292,7 +318,7 @@ export function DayEntrySheet() {
                           upsertDayEntry(selectedDate, { custom: nextCustom });
                         }}
                         className={[
-                          "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-semibold transition",
+                          "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-semibold transition disabled:opacity-70",
                           selected
                             ? "border-[#2F261E] bg-[#FFFDF7] ring-1 ring-[#2F261E]"
                             : "border-[#DDD0B8] bg-[#FFFDF7]/80",

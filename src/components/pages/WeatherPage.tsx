@@ -5,7 +5,6 @@ import { WeatherIcon } from "@/components/craft/CraftIcons";
 import {
   buildMonthCalendarWeeks,
   buildYearGridMatrix,
-  getLocalTodayKey,
   MONTH_NAMES,
   MONTH_SHORT_NAMES,
 } from "@/lib/dateGrid";
@@ -16,6 +15,7 @@ import type { WeatherId } from "@/types/journal";
 export function WeatherPage() {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const activeMonth = useJournalStore((s) => s.activeMonth);
   const setActiveMonth = useJournalStore((s) => s.setActiveMonth);
   const upsertDayEntry = useJournalStore((s) => s.upsertDayEntry);
@@ -24,7 +24,6 @@ export function WeatherPage() {
   const [viewMode, setViewMode] = useState<"year" | "month">("year");
   const [activeWeatherBrush, setActiveWeatherBrush] = useState<WeatherId | null>("sunny");
 
-  const todayKey = getLocalTodayKey();
   const matrix = useMemo(() => buildYearGridMatrix(settings.activeYear), [settings.activeYear]);
   const weeks = useMemo(
     () => buildMonthCalendarWeeks(settings.activeYear, activeMonth, true),
@@ -42,7 +41,7 @@ export function WeatherPage() {
   }, [entries, settings.activeYear]);
 
   const handleDayClick = (dateKey: string) => {
-    if (activeWeatherBrush) {
+    if (activeWeatherBrush && dateKey === todayKey) {
       upsertDayEntry(dateKey, { weather: activeWeatherBrush });
     } else {
       openDaySheet(dateKey);
@@ -72,7 +71,7 @@ export function WeatherPage() {
         </div>
 
         <span className="text-[11px] font-medium text-[#766859]">
-          {viewMode === "year" ? `${settings.activeYear} Weather` : "Monthly Weather"}
+          {viewMode === "year" ? "Today only \u2022 older days locked" : "Monthly Weather (Today only)"}
         </span>
       </div>
 

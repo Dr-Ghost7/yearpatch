@@ -9,7 +9,6 @@ import { useHandPainter } from "@/components/craft/useHandPainter";
 import {
   buildMonthCalendarWeeks,
   computeJournalInsights,
-  getLocalTodayKey,
   MONTH_ABBR_NAMES,
   MONTH_NAMES,
 } from "@/lib/dateGrid";
@@ -21,6 +20,7 @@ const MON_FIRST_HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const activeMonth = useJournalStore((s) => s.activeMonth);
   const setActiveMonth = useJournalStore((s) => s.setActiveMonth);
   const activeBrushMoodId = useJournalStore((s) => s.activeBrushMoodId);
@@ -28,8 +28,6 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
   const justScribbledDates = useJournalStore((s) => s.justScribbledDates);
 
   const { liveStroke, bindPointerHandlers } = useHandPainter(activeBrushMoodId);
-
-  const todayKey = getLocalTodayKey();
 
   const weeks = useMemo(
     () => buildMonthCalendarWeeks(settings.activeYear, activeMonth, true),

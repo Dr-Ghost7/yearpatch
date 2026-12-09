@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import type React from "react";
+import { isEditableDateKey } from "@/lib/dateGrid";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { DateKey, HandStroke } from "@/types/journal";
 
@@ -44,6 +45,7 @@ export function useHandPainter(
     const cell = el?.closest("[data-date-key]") as HTMLElement | null;
     const dateKey = cell?.dataset.dateKey;
     if (!cell || !dateKey) return null;
+    if (!isEditableDateKey(dateKey, useJournalStore.getState().todayKey)) return null;
 
     const rect = cell.getBoundingClientRect();
     const x = Math.min(34, Math.max(2, ((clientX - rect.left) / rect.width) * 36));

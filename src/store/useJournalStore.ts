@@ -3,12 +3,10 @@
 import { create } from "zustand";
 import {
   createDefaultSettings,
-  createStarterSampleEntries,
   CUSTOM_COLOR_SWATCHES,
-  DEFAULT_DECORATIONS,
   PATTERN_OPTIONS,
 } from "@/lib/defaults";
-import { getLocalTodayKey, seedFromDateKey } from "@/lib/dateGrid";
+import { getLocalTodayKey, isEditableDateKey, seedFromDateKey } from "@/lib/dateGrid";
 import {
   formatJournalIndexedDB,
   loadJournalFromIndexedDB,
@@ -29,6 +27,7 @@ import type {
 
 interface JournalStoreState {
   hydrated: boolean;
+  todayKey: DateKey;
   isCoverClosed: boolean;
   currentPage: PageId;
   activeMonth: number; // 1..12
@@ -42,6 +41,7 @@ interface JournalStoreState {
   decorations: PlacedDecoration[];
 
   hydrate: () => Promise<void>;
+  refreshTodayKey: () => void;
   openCover: () => void;
   closeCover: () => void;
   setPage: (page: PageId) => void;
@@ -85,7 +85,6 @@ interface JournalStoreState {
   importBackupJson: (raw: string, mode: "replace" | "merge") => { ok: boolean; message: string };
   resetBlankJournal: () => void;
   formatAllMemory: () => Promise<void>;
-  loadSampleJournal: () => void;
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -129,6 +128,7 @@ const initialMonth = Number(initialToday.slice(5, 7)) || 1;
 
 export const useJournalStore = create<JournalStoreState>((set, get) => ({
   hydrated: false,
+  todayKey: getLocalTodayKey(),
   isCoverClosed: true,
   currentPage: "year",
   activeMonth: initialMonth,
@@ -143,16 +143,36 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
 
   hydrate: async () => {
     if (get().hydrated) return;
+    const latestToday = getLocalTodayKey();
     try {
       const loaded = await loadJournalFromIndexedDB();
       set({
         hydrated: true,
+        todayKey: latestToday,
         settings: loaded.settings,
         entries: loaded.entries,
         decorations: loaded.decorations,
       });
     } catch {
-      set({ hydrated: true });
+      set({ hydrated: true, todayKey: latestToday });
+    }
+  },
+
+  refreshTodayKey: () => {
+    const nextToday = getLocalTodayKey();
+    const state = get();
+    if (nextToday === state.todayKey) return;
+    const nextYear = Number(nextToday.slice(0, 4));
+    const yearChanged =
+      Number.isFinite(nextYear) && nextYear !== state.settings.activeYear;
+    set({
+      todayKey: nextToday,
+      settings: yearChanged
+        ? { ...state.settings, activeYear: nextYear }
+        : state.settings,
+    });
+    if (yearChanged) {
+      schedulePersist(get());
     }
   },
 
@@ -182,6 +202,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   setActiveBrushMoodId: (moodId) => set({ activeBrushMoodId: moodId }),
 
   paintMoodOnDate: (dateKey, moodId) => {
+    if (!isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const existing = s.entries[dateKey];
       const nextEntry: DayEntry = {
@@ -203,7 +224,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   },
 
   appendHandStroke: (dateKey, moodId, points) => {
-    if (points.length === 0) return;
+    if (points.length === 0 || !isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const existing = s.entries[dateKey];
       const prevStrokes = existing?.strokes ?? [];
@@ -227,6 +248,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   },
 
   eraseMoodOnDate: (dateKey) => {
+    if (!isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const existing = s.entries[dateKey];
       if (!existing) return s;
@@ -248,7 +270,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   },
 
   appendTrackerStroke: (dateKey, trackerId, optionId, points) => {
-    if (points.length === 0) return;
+    if (points.length === 0 || !isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const existing = s.entries[dateKey];
       const prevMap = existing?.customStrokes ?? {};
@@ -281,6 +303,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   },
 
   setTrackerValue: (dateKey, trackerId, optionId) => {
+    if (!isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const existing = s.entries[dateKey];
       const nextMap = { ...(existing?.customStrokes ?? {}) };
@@ -310,6 +333,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   },
 
   eraseTrackerOnDate: (dateKey, trackerId) => {
+    if (!isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const existing = s.entries[dateKey];
       if (!existing) return s;
@@ -339,6 +363,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   },
 
   upsertDayEntry: (dateKey, patch) => {
+    if (!isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const existing = s.entries[dateKey];
       const hasMoodChange = "moodId" in patch && patch.moodId !== existing?.moodId;
@@ -373,6 +398,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   },
 
   clearDayEntry: (dateKey) => {
+    if (!isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const next = { ...s.entries };
       delete next[dateKey];
@@ -631,26 +657,16 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
     }
     await formatJournalIndexedDB();
     set({
+      todayKey: getLocalTodayKey(),
       entries: {},
       decorations: [],
       selectedDate: null,
       selectedMediaDate: null,
+      selectedNoteDate: null,
       activeBrushMoodId: "radiant",
       currentPage: "year",
       justScribbledDates: {},
       settings: createDefaultSettings(),
     });
-  },
-
-  loadSampleJournal: () => {
-    set((s) => ({
-      entries: createStarterSampleEntries(
-        getLocalTodayKey().startsWith(String(s.settings.activeYear))
-          ? getLocalTodayKey()
-          : `${s.settings.activeYear}-12-04`
-      ),
-      decorations: [...DEFAULT_DECORATIONS],
-    }));
-    schedulePersist(get());
   },
 }));

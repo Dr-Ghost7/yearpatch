@@ -1,43 +1,50 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { addDaysToDateKey, getLocalTodayKey } from "@/lib/dateGrid";
 import { useJournalStore } from "@/store/useJournalStore";
 
 describe("useJournalStore hand-painting and erasing", () => {
-  it("appends freehand strokes and erases them cleanly", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("appends freehand strokes and erases them cleanly for today", () => {
     const store = useJournalStore.getState();
     store.resetBlankJournal();
+    const today = getLocalTodayKey();
 
-    store.appendHandStroke("2026-07-04", "cozy", [
+    store.appendHandStroke(today, "cozy", [
       [5, 8],
       [14, 18],
       [28, 24],
     ]);
 
-    let entry = useJournalStore.getState().entries["2026-07-04"];
+    let entry = useJournalStore.getState().entries[today];
     expect(entry?.moodId).toBe("cozy");
     expect(entry?.strokes).toHaveLength(1);
     expect(entry?.strokes?.[0]?.points).toHaveLength(3);
 
     // Keep weather when erasing only mood/strokes
-    store.upsertDayEntry("2026-07-04", { weather: "sunny" });
-    store.eraseMoodOnDate("2026-07-04");
+    store.upsertDayEntry(today, { weather: "sunny" });
+    store.eraseMoodOnDate(today);
 
-    entry = useJournalStore.getState().entries["2026-07-04"];
+    entry = useJournalStore.getState().entries[today];
     expect(entry?.moodId).toBeUndefined();
     expect(entry?.strokes).toBeUndefined();
     expect(entry?.weather).toBe("sunny");
 
     // Erase removes entry completely if no other fields exist
-    store.upsertDayEntry("2026-07-04", { weather: undefined });
-    expect(useJournalStore.getState().entries["2026-07-04"]).toBeUndefined();
+    store.upsertDayEntry(today, { weather: undefined });
+    expect(useJournalStore.getState().entries[today]).toBeUndefined();
   });
 
   it("toggles cover lock and formats all diary memory", async () => {
+    const today = getLocalTodayKey();
     expect(useJournalStore.getState().isCoverClosed).toBe(true);
     useJournalStore.getState().openCover();
     expect(useJournalStore.getState().isCoverClosed).toBe(false);
 
-    useJournalStore.getState().upsertDayEntry("2026-08-01", { moodId: "calm" });
+    useJournalStore.getState().upsertDayEntry(today, { moodId: "calm" });
     useJournalStore.getState().updateSettings({ title: "Custom Book" });
 
     await useJournalStore.getState().formatAllMemory();
@@ -49,20 +56,21 @@ describe("useJournalStore hand-painting and erasing", () => {
     expect(useJournalStore.getState().isCoverClosed).toBe(true);
   });
 
-  it("supports freehand strokes and erasing on add-on trackers", () => {
+  it("supports freehand strokes and erasing on add-on trackers for today", () => {
     const store = useJournalStore.getState();
     store.resetBlankJournal();
+    const today = getLocalTodayKey();
 
-    store.appendTrackerStroke("2026-09-10", "energy", "5", [
+    store.appendTrackerStroke(today, "energy", "5", [
       [4, 4],
       [20, 18],
     ]);
-    let entry = useJournalStore.getState().entries["2026-09-10"];
+    let entry = useJournalStore.getState().entries[today];
     expect(entry?.energy).toBe(5);
     expect(entry?.customStrokes?.energy).toHaveLength(1);
 
-    store.eraseTrackerOnDate("2026-09-10", "energy");
-    entry = useJournalStore.getState().entries["2026-09-10"];
+    store.eraseTrackerOnDate(today, "energy");
+    entry = useJournalStore.getState().entries[today];
     expect(entry).toBeUndefined();
   });
 
@@ -155,13 +163,57 @@ describe("useJournalStore hand-painting and erasing", () => {
   it("keeps noteStickerId when selected on an empty day before typing a note", () => {
     const store = useJournalStore.getState();
     store.resetBlankJournal();
+    const today = getLocalTodayKey();
 
-    store.upsertDayEntry("2026-10-12", { noteStickerId: "sticker-heart-stamp" });
-    expect(useJournalStore.getState().entries["2026-10-12"]?.noteStickerId).toBe(
+    store.upsertDayEntry(today, { noteStickerId: "sticker-heart-stamp" });
+    expect(useJournalStore.getState().entries[today]?.noteStickerId).toBe(
       "sticker-heart-stamp"
     );
 
-    store.upsertDayEntry("2026-10-12", { noteStickerId: undefined });
-    expect(useJournalStore.getState().entries["2026-10-12"]).toBeUndefined();
+    store.upsertDayEntry(today, { noteStickerId: undefined });
+    expect(useJournalStore.getState().entries[today]).toBeUndefined();
+  });
+
+  it("strictly locks past and future days and rolls over at midnight", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 9, 23, 59, 50));
+
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+    store.refreshTodayKey();
+
+    const dec9 = "2026-12-09";
+    const dec8 = addDaysToDateKey(dec9, -1);
+    const dec10 = addDaysToDateKey(dec9, 1);
+
+    // Reject past and future mutations
+    store.paintMoodOnDate(dec8, "radiant");
+    store.appendHandStroke(dec8, "cozy", [[4, 4], [20, 20]]);
+    store.upsertDayEntry(dec8, { weather: "sunny", energy: 5 });
+    store.setTrackerValue(dec8, "focus", "done");
+    store.paintMoodOnDate(dec10, "calm");
+    store.upsertDayEntry(dec10, { highlightNote: "Future cheat" });
+
+    expect(useJournalStore.getState().entries[dec8]).toBeUndefined();
+    expect(useJournalStore.getState().entries[dec10]).toBeUndefined();
+
+    // Allow today (Dec 9)
+    store.paintMoodOnDate(dec9, "radiant");
+    expect(useJournalStore.getState().entries[dec9]?.moodId).toBe("radiant");
+
+    // Advance past midnight -> Dec 10 becomes today, Dec 9 becomes locked
+    vi.setSystemTime(new Date(2026, 11, 10, 0, 0, 5));
+    useJournalStore.getState().refreshTodayKey();
+    expect(useJournalStore.getState().todayKey).toBe(dec10);
+
+    // Dec 9 cannot be erased or modified anymore
+    useJournalStore.getState().eraseMoodOnDate(dec9);
+    useJournalStore.getState().clearDayEntry(dec9);
+    useJournalStore.getState().upsertDayEntry(dec9, { moodId: "tired" });
+    expect(useJournalStore.getState().entries[dec9]?.moodId).toBe("radiant");
+
+    // Dec 10 is now editable
+    useJournalStore.getState().paintMoodOnDate(dec10, "calm");
+    expect(useJournalStore.getState().entries[dec10]?.moodId).toBe("calm");
   });
 });

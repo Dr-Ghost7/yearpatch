@@ -10,6 +10,7 @@ interface InteractiveBatteryProps {
   value?: EnergyLevel;
   onChange: (next: EnergyLevel | undefined) => void;
   size?: "md" | "lg";
+  disabled?: boolean;
 }
 
 /**
@@ -20,10 +21,12 @@ export function InteractiveBattery({
   value,
   onChange,
   size = "lg",
+  disabled = false,
 }: InteractiveBatteryProps) {
   const level = value ?? 0;
 
   const handleBarClick = (bar: EnergyLevel) => {
+    if (disabled) return;
     if (level === bar) {
       const lowered = bar - 1;
       onChange(lowered >= 1 ? (lowered as EnergyLevel) : undefined);
@@ -51,13 +54,15 @@ export function InteractiveBattery({
               <button
                 key={bar}
                 type="button"
+                disabled={disabled}
                 onClick={() => handleBarClick(bar)}
                 aria-label={`Energy level ${bar} of 5${filled ? ", filled" : ", empty"}`}
                 style={{
                   backgroundColor: filled ? barColor : "transparent",
                 }}
                 className={[
-                  "flex-1 h-full rounded-lg border transition-all active:scale-95",
+                  "flex-1 h-full rounded-lg border transition-all",
+                  disabled ? "cursor-default opacity-85" : "active:scale-95",
                   filled
                     ? "border-[#2F261E]/25 shadow-xs"
                     : "border-dashed border-[#CBBBA0] hover:border-[#8D7B68] bg-[#FAF5EA]/60",

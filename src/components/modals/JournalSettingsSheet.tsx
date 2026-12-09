@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Download, Eye, Moon, Plus, RotateCcw, Sparkles, Sun, Trash2, Upload, X } from "lucide-react";
+import { Download, Eye, Moon, Plus, RotateCcw, Sun, Trash2, Upload, X } from "lucide-react";
 import { PatternSwatch } from "@/components/craft/PatternOverlay";
 import { CUSTOM_COLOR_SWATCHES, PATTERN_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
@@ -33,7 +33,6 @@ export function JournalSettingsSheet({
   const importBackupJson = useJournalStore((s) => s.importBackupJson);
   const resetBlankJournal = useJournalStore((s) => s.resetBlankJournal);
   const formatAllMemory = useJournalStore((s) => s.formatAllMemory);
-  const loadSampleJournal = useJournalStore((s) => s.loadSampleJournal);
 
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const [confirmFormat, setConfirmFormat] = useState(false);
@@ -528,32 +527,19 @@ export function JournalSettingsSheet({
           )}
         </section>
 
-        {/* Sample / Blank / Full Memory Format */}
+        {/* Blank / Full Memory Format */}
         <section className="space-y-2">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                loadSampleJournal();
-                setStatusMessage("Loaded sample entries.");
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] py-2 text-xs font-semibold text-[#5A4C3E]"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#F4A261]" />
-              Load Sample
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                resetBlankJournal();
-                setStatusMessage("Cleared to a blank journal.");
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E4C2C2] bg-[#FFF7F7] py-2 text-xs font-semibold text-[#9E4F4F]"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Blank Journal
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              resetBlankJournal();
+              setStatusMessage("Cleared to a blank journal.");
+            }}
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E4C2C2] bg-[#FFF7F7] py-2 text-xs font-semibold text-[#9E4F4F]"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Blank Journal
+          </button>
 
           {!confirmFormat ? (
             <button

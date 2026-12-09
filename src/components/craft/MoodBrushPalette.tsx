@@ -17,10 +17,10 @@ export function MoodBrushPalette() {
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] text-[#766859]">
           {activeBrushMoodId === ERASER_BRUSH_ID
-            ? "Drag or tap squares to erase"
+            ? "Tap or drag today\u2019s box to erase"
             : activeBrushMoodId
-              ? "Pick a color, then paint inside squares"
-              : "Tap any square to add notes"}
+              ? "Paint today\u2019s box \u2022 older days locked"
+              : "Tap any square to view or add today\u2019s entry"}
         </span>
 
         <div className="flex items-center gap-1.5 shrink-0">

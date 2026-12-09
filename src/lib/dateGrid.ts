@@ -127,6 +127,40 @@ export function getLocalTodayKey(now: Date = new Date()): DateKey {
 }
 
 /**
+ * Only today's box (matching device local date) may be edited or marked.
+ */
+export function isEditableDateKey(
+  dateKey: DateKey,
+  todayKey: DateKey = getLocalTodayKey()
+): boolean {
+  return dateKey === todayKey;
+}
+
+/**
+ * Milliseconds remaining until local device midnight (next YYYY-MM-DD rollover).
+ */
+export function getMsUntilLocalMidnight(now: Date = new Date()): number {
+  const nextMidnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    0,
+    0,
+    0,
+    50
+  );
+  return Math.max(100, nextMidnight.getTime() - now.getTime());
+}
+
+export function formatMidnightCountdown(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `${hours}h ${pad2(minutes)}m ${pad2(seconds)}s`;
+}
+
+/**
  * Day of week (0 = Sunday .. 6 = Saturday) using Sakamoto's algorithm
  * so it never depends on runtime timezone or DST.
  */

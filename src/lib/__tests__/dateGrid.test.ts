@@ -5,10 +5,14 @@ import {
   buildYearGridMatrix,
   buildYearWeeks,
   computeJournalInsights,
+  formatMidnightCountdown,
   getAllYearDateKeys,
   getDaysInMonth,
   getDaysInYear,
+  getLocalTodayKey,
+  getMsUntilLocalMidnight,
   getWeekdayIndex,
+  isEditableDateKey,
   isLeapYear,
   isValidDateKey,
 } from "@/lib/dateGrid";
@@ -82,5 +86,17 @@ describe("dateGrid calendar & leap year integrity", () => {
     expect(insights.filledDaysCount).toBe(4);
     expect(insights.longestStreak).toBe(3);
     expect(insights.weekdayMoodInsight).toContain("Mondays are mostly");
+  });
+
+  it("enforces today-only lock and calculates countdown to midnight", () => {
+    const mockNow = new Date(2026, 11, 9, 23, 30, 15, 0); // Dec 9, 2026 23:30:15
+    const today = getLocalTodayKey(mockNow);
+    expect(today).toBe("2026-12-09");
+    expect(isEditableDateKey("2026-12-09", today)).toBe(true);
+    expect(isEditableDateKey("2026-12-08", today)).toBe(false);
+    expect(isEditableDateKey("2026-12-10", today)).toBe(false);
+
+    const msLeft = getMsUntilLocalMidnight(mockNow);
+    expect(formatMidnightCountdown(msLeft)).toBe("0h 29m 45s");
   });
 });

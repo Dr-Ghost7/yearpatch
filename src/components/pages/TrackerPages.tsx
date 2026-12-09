@@ -3,13 +3,13 @@
 import React, { useMemo, useState } from "react";
 import { Eraser, PenLine, X } from "lucide-react";
 import { BatteryFillIcon } from "@/components/craft/CraftIcons";
+import { DayLockStatus } from "@/components/craft/DayLockStatus";
 import { InteractiveBattery } from "@/components/craft/InteractiveBattery";
 import { PatternOverlay, PatternSwatch } from "@/components/craft/PatternOverlay";
 import { ERASER_BRUSH_ID, useHandPainter } from "@/components/craft/useHandPainter";
 import {
   buildMonthCalendarWeeks,
   buildYearGridMatrix,
-  getLocalTodayKey,
   MONTH_ABBR_NAMES,
   MONTH_NAMES,
   MONTH_SHORT_NAMES,
@@ -170,6 +170,7 @@ function PaintableTrackerPage({
 }) {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const activeMonth = useJournalStore((s) => s.activeMonth);
   const setActiveMonth = useJournalStore((s) => s.setActiveMonth);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
@@ -193,7 +194,6 @@ function PaintableTrackerPage({
 
   const { liveStroke, bindPointerHandlers } = useHandPainter(brushId, painterCallbacks);
 
-  const todayKey = getLocalTodayKey();
   const optionColorMap = useMemo(
     () => new Map(options.map((o) => [o.id, o.color])),
     [options]
@@ -247,10 +247,10 @@ function PaintableTrackerPage({
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] text-[#766859]">
             {brushId === ERASER_BRUSH_ID
-              ? "Drag or tap squares to erase"
+              ? "Tap or drag today\u2019s box to erase"
               : brushId
-                ? "Pick a color, then draw inside squares"
-                : "Tap any square to open day details"}
+                ? "Paint today\u2019s box \u2022 older days locked"
+                : "Tap any square to view details"}
           </span>
 
           <div className="flex items-center gap-1 shrink-0">
@@ -478,6 +478,7 @@ const FOCUS_OPTIONS: TrackerOptionItem[] = [
 export function EnergyPage() {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const activeMonth = useJournalStore((s) => s.activeMonth);
   const setActiveMonth = useJournalStore((s) => s.setActiveMonth);
   const upsertDayEntry = useJournalStore((s) => s.upsertDayEntry);
@@ -485,7 +486,6 @@ export function EnergyPage() {
   const [viewMode, setViewMode] = useState<"month" | "year">("month");
   const [batteryPopupDate, setBatteryPopupDate] = useState<DateKey | null>(null);
 
-  const todayKey = getLocalTodayKey();
   const weeks = useMemo(
     () => buildMonthCalendarWeeks(settings.activeYear, activeMonth, true),
     [settings.activeYear, activeMonth]
@@ -662,40 +662,50 @@ export function EnergyPage() {
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-[330px] rounded-2xl border border-[#CBBBA0] bg-[#FAF5EA] paper-surface p-4 shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
-                  {MONTH_ABBR_NAMES[parsedPopup.month - 1]} {parsedPopup.day},{" "}
-                  {parsedPopup.year}
-                </h3>
-                <p className="text-[11px] text-[#766859] mt-0.5">
-                  Tap bars to fill or empty
-                </p>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
+                    {MONTH_ABBR_NAMES[parsedPopup.month - 1]} {parsedPopup.day},{" "}
+                    {parsedPopup.year}
+                  </h3>
+                  <p className="text-[11px] text-[#766859] mt-0.5">
+                    {batteryPopupDate === todayKey
+                      ? "Tap bars to fill or empty"
+                      : "Locked \u2022 only today can be changed"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBatteryPopupDate(null)}
+                  aria-label="Close battery popup"
+                  className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setBatteryPopupDate(null)}
-                aria-label="Close battery popup"
-                className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <DayLockStatus dateKey={batteryPopupDate} />
             </div>
 
             <InteractiveBattery
               value={popupEnergy}
+              disabled={batteryPopupDate !== todayKey}
               onChange={(next) => upsertDayEntry(batteryPopupDate, { energy: next })}
               size="lg"
             />
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => upsertDayEntry(batteryPopupDate, { energy: undefined })}
-                className="text-xs font-semibold text-[#9E4F4F]"
-              >
-                Empty
-              </button>
+              {batteryPopupDate === todayKey ? (
+                <button
+                  type="button"
+                  onClick={() => upsertDayEntry(batteryPopupDate, { energy: undefined })}
+                  className="text-xs font-semibold text-[#9E4F4F]"
+                >
+                  Empty
+                </button>
+              ) : (
+                <span className="text-[11px] text-[#8A7865]">Read-only</span>
+              )}
               <button
                 type="button"
                 onClick={() => setBatteryPopupDate(null)}

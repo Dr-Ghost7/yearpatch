@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import { Heart, Plus, Search } from "lucide-react";
 import { MediaTypeIcon } from "@/components/craft/CraftIcons";
-import { getLocalTodayKey } from "@/lib/dateGrid";
 import { MEDIA_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { MediaType } from "@/types/journal";
@@ -11,13 +10,12 @@ import type { MediaType } from "@/types/journal";
 export function MediaPage() {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const openMediaSheet = useJournalStore((s) => s.openMediaSheet);
 
   const [filterType, setFilterType] = useState<MediaType | "all">("all");
   const [query, setQuery] = useState("");
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
-
-  const todayKey = getLocalTodayKey();
 
   const mediaItems = useMemo(() => {
     const yearPrefix = `${settings.activeYear}-`;

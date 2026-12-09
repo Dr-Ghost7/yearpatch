@@ -3,17 +3,16 @@
 import React, { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
-import { getLocalTodayKey } from "@/lib/dateGrid";
 import { STICKER_CATALOG } from "@/lib/stickers";
 import { useJournalStore } from "@/store/useJournalStore";
 
 export function HighlightsPage() {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const openNoteSheet = useJournalStore((s) => s.openNoteSheet);
 
   const [query, setQuery] = useState("");
-  const todayKey = getLocalTodayKey();
   const moodById = useMemo(
     () => new Map(settings.moods.map((m) => [m.id, m])),
     [settings.moods]

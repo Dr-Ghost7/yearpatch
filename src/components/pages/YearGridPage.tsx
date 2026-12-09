@@ -9,7 +9,6 @@ import {
   buildYearGridMatrix,
   computeJournalInsights,
   getDaysInYear,
-  getLocalTodayKey,
   MONTH_SHORT_NAMES,
 } from "@/lib/dateGrid";
 import { useJournalStore } from "@/store/useJournalStore";
@@ -17,6 +16,7 @@ import { useJournalStore } from "@/store/useJournalStore";
 export function YearGridPage() {
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const activeBrushMoodId = useJournalStore((s) => s.activeBrushMoodId);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
   const justScribbledDates = useJournalStore((s) => s.justScribbledDates);
@@ -25,7 +25,6 @@ export function YearGridPage() {
 
   const { liveStroke, bindPointerHandlers } = useHandPainter(activeBrushMoodId);
 
-  const todayKey = getLocalTodayKey();
   const matrix = useMemo(
     () => buildYearGridMatrix(settings.activeYear),
     [settings.activeYear]

@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
+import { DayLockStatus } from "@/components/craft/DayLockStatus";
 import { HorizontalShelf } from "@/components/craft/HorizontalShelf";
 import {
   addDaysToDateKey,
@@ -16,6 +17,7 @@ import { useJournalStore } from "@/store/useJournalStore";
 
 export function NoteEntrySheet() {
   const selectedNoteDate = useJournalStore((s) => s.selectedNoteDate);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const openNoteSheet = useJournalStore((s) => s.openNoteSheet);
   const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
@@ -38,6 +40,7 @@ export function NoteEntrySheet() {
 
   if (!selectedNoteDate || !parsed) return null;
 
+  const isToday = selectedNoteDate === todayKey;
   const entry = entries[selectedNoteDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedNoteDate)];
   const prettyDate = `${weekday}, ${MONTH_ABBR_NAMES[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
@@ -85,14 +88,29 @@ export function NoteEntrySheet() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openNoteSheet(null)}
-              aria-label="Close note sheet"
-              className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {!isToday && (
+                <button
+                  type="button"
+                  onClick={() => openNoteSheet(todayKey)}
+                  className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2 py-0.5 text-[10px] font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
+                >
+                  Today
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => openNoteSheet(null)}
+                aria-label="Close note sheet"
+                className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-2">
+            <DayLockStatus dateKey={selectedNoteDate} />
           </div>
         </div>
 
@@ -102,7 +120,7 @@ export function NoteEntrySheet() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A4C3E]">
                 Daily Note
               </span>
-              {hasNote && (
+              {hasNote && isToday && (
                 <button
                   type="button"
                   onClick={() =>
@@ -121,22 +139,26 @@ export function NoteEntrySheet() {
 
             <input
               type="text"
+              readOnly={!isToday}
+              disabled={!isToday}
               value={entry?.highlightWord ?? ""}
               onChange={(e) =>
                 upsertDayEntry(selectedNoteDate, { highlightWord: e.target.value })
               }
-              placeholder="Title, one word, or emoji..."
-              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-base font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68]"
+              placeholder={isToday ? "Title, one word, or emoji..." : "No title logged"}
+              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-base font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
             />
 
             <textarea
               rows={4}
+              readOnly={!isToday}
+              disabled={!isToday}
               value={entry?.highlightNote ?? ""}
               onChange={(e) =>
                 upsertDayEntry(selectedNoteDate, { highlightNote: e.target.value })
               }
-              placeholder="Write whatever happened today..."
-              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-xs text-[#2F261E] leading-relaxed resize-none focus:outline-none focus:border-[#8D7B68]"
+              placeholder={isToday ? "Write whatever happened today..." : "No note logged"}
+              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-xs text-[#2F261E] leading-relaxed resize-none focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
             />
 
             {/* Choose a sticker to display beside this note */}
@@ -147,11 +169,12 @@ export function NoteEntrySheet() {
               <HorizontalShelf>
                 <button
                   type="button"
+                  disabled={!isToday}
                   onClick={() =>
                     upsertDayEntry(selectedNoteDate, { noteStickerId: undefined })
                   }
                   className={[
-                    "shrink-0 h-12 px-2.5 rounded-xl border text-[11px] font-semibold transition",
+                    "shrink-0 h-12 px-2.5 rounded-xl border text-[11px] font-semibold transition disabled:opacity-70",
                     !entry?.noteStickerId
                       ? "border-[#2F261E] bg-[#FFF4E0] text-[#2F261E]"
                       : "border-[#E4D9C3] bg-[#FAF5EA] text-[#766859]",
@@ -165,6 +188,7 @@ export function NoteEntrySheet() {
                     <button
                       key={st.id}
                       type="button"
+                      disabled={!isToday}
                       onClick={() =>
                         upsertDayEntry(selectedNoteDate, {
                           noteStickerId: selected ? undefined : st.id,
@@ -172,7 +196,7 @@ export function NoteEntrySheet() {
                       }
                       aria-label={`Attach ${st.name} sticker`}
                       className={[
-                        "shrink-0 rounded-xl border p-1 transition",
+                        "shrink-0 rounded-xl border p-1 transition disabled:opacity-70",
                         selected
                           ? "border-[#2F261E] bg-[#FFF4E0] ring-1 ring-[#2F261E]"
                           : "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#A8967E]",

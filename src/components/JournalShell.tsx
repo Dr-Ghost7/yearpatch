@@ -27,7 +27,7 @@ import {
 } from "@/components/pages/TrackerPages";
 import { WeatherPage } from "@/components/pages/WeatherPage";
 import { YearGridPage } from "@/components/pages/YearGridPage";
-import { getLocalTodayKey } from "@/lib/dateGrid";
+import { getMsUntilLocalMidnight } from "@/lib/dateGrid";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { PageId } from "@/types/journal";
 
@@ -40,6 +40,8 @@ interface PageTab {
 export function JournalShell() {
   const hydrated = useJournalStore((s) => s.hydrated);
   const hydrate = useJournalStore((s) => s.hydrate);
+  const todayKey = useJournalStore((s) => s.todayKey);
+  const refreshTodayKey = useJournalStore((s) => s.refreshTodayKey);
   const currentPage = useJournalStore((s) => s.currentPage);
   const setPage = useJournalStore((s) => s.setPage);
   const closeCover = useJournalStore((s) => s.closeCover);
@@ -54,6 +56,39 @@ export function JournalShell() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  // Strict device-clock midnight lock timer + wake/focus catch-up
+  useEffect(() => {
+    let midnightTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleMidnight = () => {
+      if (midnightTimer) clearTimeout(midnightTimer);
+      midnightTimer = setTimeout(() => {
+        refreshTodayKey();
+        scheduleMidnight();
+      }, getMsUntilLocalMidnight());
+    };
+
+    const syncClock = () => {
+      refreshTodayKey();
+      scheduleMidnight();
+    };
+
+    syncClock();
+    const interval = setInterval(refreshTodayKey, 30_000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncClock();
+    };
+    window.addEventListener("focus", syncClock);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      if (midnightTimer) clearTimeout(midnightTimer);
+      clearInterval(interval);
+      window.removeEventListener("focus", syncClock);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [refreshTodayKey]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -200,7 +235,7 @@ export function JournalShell() {
 
             <button
               type="button"
-              onClick={() => openDaySheet(getLocalTodayKey())}
+              onClick={() => openDaySheet(todayKey)}
               className="rounded-full bg-[#2F261E] px-2.5 py-1 text-[11px] font-semibold text-[#FAF5EA] hover:bg-[#43372C] transition"
             >
               Today

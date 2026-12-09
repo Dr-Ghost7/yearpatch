@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { DayLockStatus } from "@/components/craft/DayLockStatus";
 import { MediaEditorFields } from "@/components/craft/MediaEditorFields";
 import {
   addDaysToDateKey,
@@ -14,6 +15,7 @@ import { useJournalStore } from "@/store/useJournalStore";
 
 export function MediaEntrySheet() {
   const selectedMediaDate = useJournalStore((s) => s.selectedMediaDate);
+  const todayKey = useJournalStore((s) => s.todayKey);
   const openMediaSheet = useJournalStore((s) => s.openMediaSheet);
   const entries = useJournalStore((s) => s.entries);
   const upsertDayEntry = useJournalStore((s) => s.upsertDayEntry);
@@ -25,6 +27,7 @@ export function MediaEntrySheet() {
 
   if (!selectedMediaDate || !parsed) return null;
 
+  const isToday = selectedMediaDate === todayKey;
   const entry = entries[selectedMediaDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedMediaDate)];
   const prettyDate = `${weekday}, ${MONTH_ABBR_NAMES[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
@@ -68,14 +71,29 @@ export function MediaEntrySheet() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openMediaSheet(null)}
-              aria-label="Close media sheet"
-              className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {!isToday && (
+                <button
+                  type="button"
+                  onClick={() => openMediaSheet(todayKey)}
+                  className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2 py-0.5 text-[10px] font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
+                >
+                  Today
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => openMediaSheet(null)}
+                aria-label="Close media sheet"
+                className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-2">
+            <DayLockStatus dateKey={selectedMediaDate} />
           </div>
         </div>
 
@@ -83,6 +101,7 @@ export function MediaEntrySheet() {
           <div className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/90 p-3">
             <MediaEditorFields
               media={entry?.media}
+              disabled={!isToday}
               onChange={(nextMedia) =>
                 upsertDayEntry(selectedMediaDate, { media: nextMedia })
               }
