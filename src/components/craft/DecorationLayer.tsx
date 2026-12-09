@@ -63,6 +63,18 @@ function WashiStripGraphic({ assetId }: { assetId: string }) {
   );
 }
 
+type DragInteraction =
+  | { kind: "move"; id: string }
+  | {
+      kind: "rotate";
+      id: string;
+      centerX: number;
+      centerY: number;
+      startAngle: number;
+      baseRotation: number;
+      didDrag: boolean;
+    };
+
 export function DecorationLayer({
   pageKey,
   decorateMode,
@@ -75,25 +87,47 @@ export function DecorationLayer({
   const rotateDecoration = useJournalStore((s) => s.rotateDecoration);
   const removeDecoration = useJournalStore((s) => s.removeDecoration);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const interactionRef = useRef<DragInteraction | null>(null);
 
   const pageDecorations = decorations.filter((d) => d.pageKey === pageKey);
 
-  const updateDragPosition = (clientX: number, clientY: number) => {
-    if (!draggingId || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    const x = ((clientX - rect.left) / rect.width) * 100;
-    const y = ((clientY - rect.top) / rect.height) * 100;
-    moveDecoration(draggingId, x, y);
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const active = interactionRef.current;
+    if (!active || !containerRef.current) return;
+
+    if (active.kind === "move") {
+      const rect = containerRef.current.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      moveDecoration(active.id, x, y);
+      return;
+    }
+
+    const currentAngle =
+      Math.atan2(e.clientY - active.centerY, e.clientX - active.centerX) *
+      (180 / Math.PI);
+    const delta = currentAngle - active.startAngle;
+    if (Math.abs(delta) > 2) {
+      active.didDrag = true;
+    }
+    rotateDecoration(active.id, active.baseRotation + delta);
+  };
+
+  const endInteraction = () => {
+    const active = interactionRef.current;
+    if (active && active.kind === "rotate" && !active.didDrag) {
+      rotateDecoration(active.id);
+    }
+    interactionRef.current = null;
   };
 
   return (
     <div
       ref={containerRef}
-      onPointerMove={(e) => updateDragPosition(e.clientX, e.clientY)}
-      onPointerUp={() => setDraggingId(null)}
-      onPointerCancel={() => setDraggingId(null)}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endInteraction}
+      onPointerCancel={endInteraction}
       className={[
         "absolute inset-0 overflow-hidden",
         decorateMode ? "z-20 pointer-events-auto" : "z-20 pointer-events-none",
@@ -112,7 +146,12 @@ export function DecorationLayer({
             onPointerDown={(e) => {
               if (!decorateMode) return;
               e.stopPropagation();
-              setDraggingId(dec.id);
+              try {
+                containerRef.current?.setPointerCapture(e.pointerId);
+              } catch {
+                // Ignore if unsupported
+              }
+              interactionRef.current = { kind: "move", id: dec.id };
             }}
             className={[
               "absolute select-none touch-none",
@@ -135,13 +174,34 @@ export function DecorationLayer({
               <>
                 <button
                   type="button"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
+                  onPointerDown={(e) => {
                     e.stopPropagation();
-                    rotateDecoration(dec.id);
+                    const parent = e.currentTarget.parentElement;
+                    if (!parent) return;
+                    const rect = parent.getBoundingClientRect();
+                    const centerX = rect.left + rect.width / 2;
+                    const centerY = rect.top + rect.height / 2;
+                    const startAngle =
+                      Math.atan2(e.clientY - centerY, e.clientX - centerX) *
+                      (180 / Math.PI);
+                    try {
+                      containerRef.current?.setPointerCapture(e.pointerId);
+                    } catch {
+                      // Ignore if unsupported
+                    }
+                    interactionRef.current = {
+                      kind: "rotate",
+                      id: dec.id,
+                      centerX,
+                      centerY,
+                      startAngle,
+                      baseRotation: dec.rotation,
+                      didDrag: false,
+                    };
                   }}
+                  title="Drag to rotate"
                   aria-label="Rotate decoration"
-                  className="absolute -top-2.5 -left-2.5 w-5 h-5 rounded-full bg-[#FAF5EA] border border-[#2F261E] text-[#2F261E] flex items-center justify-center shadow"
+                  className="absolute -top-2.5 -left-2.5 w-5 h-5 rounded-full bg-[#FAF5EA] border border-[#2F261E] text-[#2F261E] flex items-center justify-center shadow cursor-grab active:cursor-grabbing touch-none"
                 >
                   <RotateCw className="w-2.5 h-2.5" />
                 </button>

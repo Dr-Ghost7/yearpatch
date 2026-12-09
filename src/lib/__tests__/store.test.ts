@@ -65,4 +65,26 @@ describe("useJournalStore hand-painting and erasing", () => {
     entry = useJournalStore.getState().entries["2026-09-10"];
     expect(entry).toBeUndefined();
   });
+
+  it("supports drag-to-rotate exact angles and step rotation on decorations", () => {
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+
+    store.addDecoration({
+      pageKey: "cover",
+      kind: "washi",
+      assetId: "washi-gingham",
+      x: 50,
+      y: 30,
+      rotation: 0,
+    });
+    const dec = useJournalStore.getState().decorations[0];
+    expect(dec).toBeDefined();
+
+    store.rotateDecoration(dec.id, -42);
+    expect(useJournalStore.getState().decorations[0]?.rotation).toBe(318);
+
+    store.rotateDecoration(dec.id);
+    expect(useJournalStore.getState().decorations[0]?.rotation).toBe(333);
+  });
 });

@@ -8,41 +8,45 @@ import type { CoverThemeId } from "@/types/journal";
 
 const LIGHT_COVER_THEMES: Record<
   CoverThemeId,
-  { label: string; bg: string; spine: string; band: string; swatch: string }
+  { label: string; bg: string; spine: string; band: string; swatch: string; edge: string }
 > = {
   kraft: {
     label: "Kraft",
-    bg: "#E6D7BE",
-    spine: "#C8B493",
-    band: "#3C3127",
-    swatch: "#D7C09B",
+    bg: "#D5BC96",
+    spine: "#B39368",
+    band: "#3B2F25",
+    swatch: "#C7A678",
+    edge: "#A9895E",
   },
   sage: {
     label: "Sage",
-    bg: "#CFDEC9",
-    spine: "#AEC4A5",
-    band: "#324531",
-    swatch: "#8AB17D",
+    bg: "#ADC4A4",
+    spine: "#84A17A",
+    band: "#2B3C29",
+    swatch: "#7FA174",
+    edge: "#7A9770",
   },
   rose: {
     label: "Rose",
-    bg: "#EBD2D4",
-    spine: "#D1ACB0",
-    band: "#5B3238",
-    swatch: "#E07A8B",
+    bg: "#DFB2B7",
+    spine: "#B9838A",
+    band: "#542B31",
+    swatch: "#D1868F",
+    edge: "#B07A81",
   },
   navy: {
     label: "Slate",
-    bg: "#CDD8E4",
-    spine: "#AABBC9",
-    band: "#273445",
+    bg: "#A7BED3",
+    spine: "#7D98B2",
+    band: "#223041",
     swatch: "#6C8EAD",
+    edge: "#728DA7",
   },
 };
 
 const DARK_COVER_THEMES: Record<
   CoverThemeId,
-  { label: string; bg: string; spine: string; band: string; swatch: string }
+  { label: string; bg: string; spine: string; band: string; swatch: string; edge: string }
 > = {
   kraft: {
     label: "Kraft",
@@ -50,6 +54,7 @@ const DARK_COVER_THEMES: Record<
     spine: "#241E18",
     band: "#181410",
     swatch: "#9E8462",
+    edge: "#221C16",
   },
   sage: {
     label: "Sage",
@@ -57,6 +62,7 @@ const DARK_COVER_THEMES: Record<
     spine: "#1B241B",
     band: "#141B14",
     swatch: "#6D9461",
+    edge: "#182118",
   },
   rose: {
     label: "Rose",
@@ -64,6 +70,7 @@ const DARK_COVER_THEMES: Record<
     spine: "#281B1E",
     band: "#1A1214",
     swatch: "#B36270",
+    edge: "#24181B",
   },
   navy: {
     label: "Slate",
@@ -71,6 +78,7 @@ const DARK_COVER_THEMES: Record<
     spine: "#1A222B",
     band: "#12171D",
     swatch: "#597996",
+    edge: "#182028",
   },
 };
 
@@ -144,25 +152,42 @@ export function NotebookCoverOverlay() {
 
   return (
     <div
-      style={{ backgroundColor: theme.bg }}
+      style={{
+        backgroundColor: theme.bg,
+        backgroundImage: isDark
+          ? "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.08), transparent 60%)"
+          : "radial-gradient(circle at 28% 22%, rgba(255,255,255,0.28), rgba(47,38,30,0.08) 80%), repeating-linear-gradient(90deg, rgba(47,38,30,0.025) 0px, rgba(47,38,30,0.025) 1px, transparent 1px, transparent 3px)",
+      }}
       className={[
         "absolute inset-0 z-40 w-full h-full flex flex-col justify-between p-4 pl-7 select-none overflow-hidden",
-        "bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.16),transparent_60%)]",
         opening ? "animate-cover-open pointer-events-none" : "",
       ].join(" ")}
     >
-      {/* Left cloth spine shadow */}
+      {/* Left cloth spine shadow & crease */}
       <div
         style={{
           background: `linear-gradient(to right, ${theme.spine}, transparent)`,
+          borderColor: theme.edge,
         }}
-        className="absolute left-0 top-0 bottom-0 w-5 border-r border-[#2F261E]/15 pointer-events-none"
+        className="absolute left-0 top-0 bottom-0 w-6 border-r pointer-events-none"
+      />
+      <div
+        style={{ borderColor: theme.edge }}
+        className="absolute left-7 top-0 bottom-0 border-l opacity-35 pointer-events-none"
+      />
+
+      {/* Right hardcover edge shadow */}
+      <div
+        style={{
+          background: `linear-gradient(to left, ${theme.edge}44, transparent)`,
+        }}
+        className="absolute right-0 top-0 bottom-0 w-2.5 pointer-events-none"
       />
 
       {/* Vertical elastic notebook band on right */}
       <div
         style={{ backgroundColor: theme.band }}
-        className="absolute right-5 top-0 bottom-0 w-3 shadow-inner opacity-90 pointer-events-none"
+        className="absolute right-5 top-0 bottom-0 w-3 shadow-[inset_1px_0_2px_rgba(255,255,255,0.18),0_0_6px_rgba(20,16,12,0.28)] pointer-events-none"
       />
 
       {/* Working Washi & Sticker layer on the Cover */}

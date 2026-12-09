@@ -69,7 +69,7 @@ interface JournalStoreState {
 
   addDecoration: (decoration: Omit<PlacedDecoration, "id">) => void;
   moveDecoration: (id: string, x: number, y: number) => void;
-  rotateDecoration: (id: string) => void;
+  rotateDecoration: (id: string, rotation?: number) => void;
   removeDecoration: (id: string) => void;
 
   exportBackupJson: () => string;
@@ -463,10 +463,18 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
     schedulePersist(get());
   },
 
-  rotateDecoration: (id) => {
+  rotateDecoration: (id, rotation) => {
     set((s) => ({
       decorations: s.decorations.map((d) =>
-        d.id === id ? { ...d, rotation: (d.rotation + 15) % 360 } : d
+        d.id === id
+          ? {
+              ...d,
+              rotation:
+                rotation !== undefined
+                  ? ((Math.round(rotation) % 360) + 360) % 360
+                  : (d.rotation + 15) % 360,
+            }
+          : d
       ),
     }));
     schedulePersist(get());

@@ -144,7 +144,7 @@ export const STICKER_CATALOG: StickerDefinition[] = [
   },
   {
     id: "sticker-sky-watcher",
-    name: "Sky Watcher",
+    name: "Weather Watch",
     description: "Log 4 different weather types",
     color: "#4D82B8",
     isUnlocked: ({ entries }) => {

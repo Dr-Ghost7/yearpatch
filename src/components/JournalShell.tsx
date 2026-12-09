@@ -72,7 +72,7 @@ export function JournalShell() {
   const coreTabs: PageTab[] = useMemo(() => {
     const list: PageTab[] = [
       { id: "year", label: "Year", icon: <Grid3X3 className="w-4 h-4" /> },
-      { id: "weather", label: "Sky", icon: <CloudSun className="w-4 h-4" /> },
+      { id: "weather", label: "Weather", icon: <CloudSun className="w-4 h-4" /> },
     ];
     if (settings.optionalPages.media) {
       list.push({ id: "media", label: "Media", icon: <Film className="w-4 h-4" /> });
