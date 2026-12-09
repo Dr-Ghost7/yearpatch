@@ -244,16 +244,7 @@ function PaintableTrackerPage({
 
       {/* Paint Brush Color Picker */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#766859]">
-            {brushId === ERASER_BRUSH_ID
-              ? "Tap or drag today\u2019s box to erase"
-              : brushId
-                ? "Paint today\u2019s box \u2022 older days locked"
-                : "Tap any square to view details"}
-          </span>
-
-          <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center justify-end gap-1">
             <button
               type="button"
               onClick={() =>
@@ -282,7 +273,6 @@ function PaintableTrackerPage({
               <PenLine className="w-3 h-3" />
               Edit
             </button>
-          </div>
         </div>
 
         <div className="flex flex-wrap gap-1">

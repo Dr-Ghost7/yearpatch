@@ -71,7 +71,7 @@ export function WeatherPage() {
         </div>
 
         <span className="text-[11px] font-medium text-[#766859]">
-          {viewMode === "year" ? "Today only \u2022 older days locked" : "Monthly Weather (Today only)"}
+          {viewMode === "year" ? `${settings.activeYear} Weather` : "Monthly Weather"}
         </span>
       </div>
 
