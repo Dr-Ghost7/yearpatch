@@ -283,6 +283,7 @@ export function parseAndValidateJournalImport(
           : undefined,
       highlightWord: typeof raw.highlightWord === "string" ? raw.highlightWord : undefined,
       highlightNote: typeof raw.highlightNote === "string" ? raw.highlightNote : undefined,
+      noteStickerId: typeof raw.noteStickerId === "string" ? raw.noteStickerId : undefined,
       custom:
         raw.custom && typeof raw.custom === "object"
           ? (raw.custom as Record<string, string>)

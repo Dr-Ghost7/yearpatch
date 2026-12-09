@@ -33,6 +33,7 @@ describe("journal JSON import/export and IndexedDB persistence", () => {
           },
           highlightWord: "Tea",
           highlightNote: "Quiet rain while reading.",
+          noteStickerId: "sticker-first-day",
           scribbleSeed: 42,
           updatedAt: "2026-05-12T20:00:00.000Z",
         },
@@ -61,6 +62,9 @@ describe("journal JSON import/export and IndexedDB persistence", () => {
         "https://cdn.myanimelist.net/images/anime/2/73862.jpg"
       );
       expect(parsed.payload.entries["2026-05-12"]?.strokes?.[0]?.points).toHaveLength(3);
+      expect(parsed.payload.entries["2026-05-12"]?.noteStickerId).toBe(
+        "sticker-first-day"
+      );
       expect(parsed.payload.decorations).toHaveLength(1);
     }
   });

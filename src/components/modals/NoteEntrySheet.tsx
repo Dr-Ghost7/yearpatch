@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { StickerArtwork } from "@/components/craft/CraftIcons";
 import {
   addDaysToDateKey,
   getWeekdayIndex,
@@ -9,11 +10,13 @@ import {
   parseDateKey,
   WEEKDAY_NAMES,
 } from "@/lib/dateGrid";
+import { STICKER_CATALOG } from "@/lib/stickers";
 import { useJournalStore } from "@/store/useJournalStore";
 
 export function NoteEntrySheet() {
   const selectedNoteDate = useJournalStore((s) => s.selectedNoteDate);
   const openNoteSheet = useJournalStore((s) => s.openNoteSheet);
+  const settings = useJournalStore((s) => s.settings);
   const entries = useJournalStore((s) => s.entries);
   const upsertDayEntry = useJournalStore((s) => s.upsertDayEntry);
 
@@ -22,13 +25,25 @@ export function NoteEntrySheet() {
     [selectedNoteDate]
   );
 
+  const unlockedStickers = useMemo(() => {
+    const ctx = {
+      year: settings.activeYear,
+      entries,
+      moods: settings.moods,
+      settings,
+    };
+    return STICKER_CATALOG.filter((s) => s.isUnlocked(ctx));
+  }, [settings, entries]);
+
   if (!selectedNoteDate || !parsed) return null;
 
   const entry = entries[selectedNoteDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedNoteDate)];
   const prettyDate = `${weekday}, ${MONTH_ABBR_NAMES[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
 
-  const hasNote = Boolean(entry?.highlightWord || entry?.highlightNote);
+  const hasNote = Boolean(
+    entry?.highlightWord || entry?.highlightNote || entry?.noteStickerId
+  );
 
   return (
     <div
@@ -37,7 +52,7 @@ export function NoteEntrySheet() {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-h-[80%] flex flex-col rounded-t-3xl border-t border-[#CBBBA0] bg-[#FAF5EA] paper-surface shadow-2xl overflow-hidden"
+        className="w-full max-h-[84%] flex flex-col rounded-t-3xl border-t border-[#CBBBA0] bg-[#FAF5EA] paper-surface shadow-2xl overflow-hidden"
       >
         <div className="shrink-0 px-3.5 pt-2.5 pb-2.5 border-b border-[#E4D9C3]">
           <div className="w-9 h-1 rounded-full bg-[#CBBBA0] mx-auto mb-2" />
@@ -93,6 +108,7 @@ export function NoteEntrySheet() {
                     upsertDayEntry(selectedNoteDate, {
                       highlightWord: undefined,
                       highlightNote: undefined,
+                      noteStickerId: undefined,
                     })
                   }
                   className="text-[11px] font-semibold text-[#9E4F4F]"
@@ -121,6 +137,57 @@ export function NoteEntrySheet() {
               placeholder="Write whatever happened today..."
               className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-xs text-[#2F261E] leading-relaxed resize-none focus:outline-none focus:border-[#8D7B68]"
             />
+
+            {/* Choose a sticker to display beside this note */}
+            <div className="pt-1 space-y-1.5">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#766859]">
+                Note Sticker
+              </span>
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    upsertDayEntry(selectedNoteDate, { noteStickerId: undefined })
+                  }
+                  className={[
+                    "shrink-0 h-12 px-2.5 rounded-xl border text-[11px] font-semibold transition",
+                    !entry?.noteStickerId
+                      ? "border-[#2F261E] bg-[#FFF4E0] text-[#2F261E]"
+                      : "border-[#E4D9C3] bg-[#FAF5EA] text-[#766859]",
+                  ].join(" ")}
+                >
+                  None
+                </button>
+                {unlockedStickers.map((st) => {
+                  const selected = entry?.noteStickerId === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() =>
+                        upsertDayEntry(selectedNoteDate, {
+                          noteStickerId: selected ? undefined : st.id,
+                        })
+                      }
+                      aria-label={`Attach ${st.name} sticker`}
+                      className={[
+                        "shrink-0 rounded-xl border p-1 transition",
+                        selected
+                          ? "border-[#2F261E] bg-[#FFF4E0] ring-1 ring-[#2F261E]"
+                          : "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#A8967E]",
+                      ].join(" ")}
+                    >
+                      <StickerArtwork
+                        stickerId={st.id}
+                        color={st.color}
+                        imageSrc={st.imageSrc}
+                        name={st.name}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div className="pt-1 flex items-center justify-between gap-2">

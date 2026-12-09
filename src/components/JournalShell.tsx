@@ -71,7 +71,7 @@ export function JournalShell() {
   // Core tabs never overflow or scroll horizontally (Month is toggled inside Year)
   const coreTabs: PageTab[] = useMemo(() => {
     const list: PageTab[] = [
-      { id: "year", label: "Year", icon: <Grid3X3 className="w-4 h-4" /> },
+      { id: "year", label: "Mood", icon: <Grid3X3 className="w-4 h-4" /> },
       { id: "weather", label: "Weather", icon: <CloudSun className="w-4 h-4" /> },
     ];
     if (settings.optionalPages.media) {

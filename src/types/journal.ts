@@ -75,6 +75,7 @@ export interface DayEntry {
   media?: MediaEntry;
   highlightWord?: string;
   highlightNote?: string;
+  noteStickerId?: string;
   custom?: Record<string, string>; // customTrackerId -> optionId
   customStrokes?: Record<string, HandStroke[]>; // trackerId ("energy"|"focus"|customId) -> strokes
   scribbleSeed: number;

@@ -64,7 +64,7 @@ export function MediaPage() {
           className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#2F261E] px-3 py-1.5 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C]"
         >
           <Plus className="w-3.5 h-3.5" />
-          Add Today
+          Add
         </button>
       </div>
 
@@ -127,7 +127,7 @@ export function MediaPage() {
           <div className="rounded-xl border border-dashed border-[#D4C5AC] bg-[#FFFDF7]/60 p-5 text-center">
             <p className="font-hand text-xl text-[#5A4C3E]">No media logged yet</p>
             <p className="text-xs text-[#8A7865] mt-0.5">
-              Tap &ldquo;Add Today&rdquo; or any day block to log what you watched, read, or visited.
+              Tap &ldquo;Add&rdquo; or any day block to log what you watched, read, or visited.
             </p>
           </div>
         ) : (
