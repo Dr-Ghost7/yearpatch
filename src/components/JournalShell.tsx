@@ -13,6 +13,7 @@ import {
   Target,
 } from "lucide-react";
 import { NotebookCoverOverlay } from "@/components/NotebookCoverOverlay";
+import { UnlockToast } from "@/components/craft/UnlockToast";
 import { DayEntrySheet } from "@/components/modals/DayEntrySheet";
 import { JournalSettingsSheet } from "@/components/modals/JournalSettingsSheet";
 import { MediaEntrySheet } from "@/components/modals/MediaEntrySheet";
@@ -334,6 +335,7 @@ export function JournalShell() {
           onClose={() => setSettingsOpen(false)}
         />
         <NotebookCoverOverlay />
+        <UnlockToast />
       </div>
     </div>
   );

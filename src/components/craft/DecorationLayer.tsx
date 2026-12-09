@@ -327,13 +327,13 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
     ...sticker,
     unlocked: sticker.isUnlocked(ctx),
     progress: sticker.getProgress ? sticker.getProgress(ctx) : undefined,
-  }));
+  })).sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
 
   const washiWithStatus = WASHI_TAPES.map((tape) => ({
     ...tape,
     unlocked: tape.isUnlocked(ctx),
     progress: tape.getProgress(ctx),
-  }));
+  })).sort((a, b) => Number(b.unlocked) - Number(a.unlocked));
 
   const unlockedCount = stickersWithStatus.filter((s) => s.unlocked).length;
   const unlockedWashiCount = washiWithStatus.filter((w) => w.unlocked).length;

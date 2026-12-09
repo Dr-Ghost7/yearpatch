@@ -215,6 +215,22 @@ body {
   animation: coverSwingOpen 460ms cubic-bezier(0.32, 0.04, 0.2, 1) forwards;
 }
 
+/* Floating unlock notification */
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toastSlideIn 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Hide scrollbars cleanly in horizontal bookmark strip */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
