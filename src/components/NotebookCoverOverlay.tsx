@@ -4,7 +4,7 @@ import React, { useRef, useState } from "react";
 import { BookOpen, Pen, RotateCcw, Sticker } from "lucide-react";
 import { DecorationDrawer, DecorationLayer } from "@/components/craft/DecorationLayer";
 import { useJournalStore } from "@/store/useJournalStore";
-import type { CoverThemeId } from "@/types/journal";
+import type { CoverDoodleStroke, CoverThemeId } from "@/types/journal";
 
 const LIGHT_COVER_THEMES: Record<
   CoverThemeId,
@@ -41,6 +41,22 @@ const LIGHT_COVER_THEMES: Record<
     band: "#223041",
     swatch: "#6C8EAD",
     edge: "#728DA7",
+  },
+  plum: {
+    label: "Plum",
+    bg: "#C4B1CD",
+    spine: "#9A82A6",
+    band: "#3D2B47",
+    swatch: "#8E719C",
+    edge: "#887294",
+  },
+  espresso: {
+    label: "Mocha",
+    bg: "#B59C87",
+    spine: "#8C725D",
+    band: "#2D221A",
+    swatch: "#8A6D56",
+    edge: "#7F644F",
   },
 };
 
@@ -80,7 +96,30 @@ const DARK_COVER_THEMES: Record<
     swatch: "#597996",
     edge: "#182028",
   },
+  plum: {
+    label: "Plum",
+    bg: "#312638",
+    spine: "#231A29",
+    band: "#18121C",
+    swatch: "#8C6CA0",
+    edge: "#201726",
+  },
+  espresso: {
+    label: "Mocha",
+    bg: "#26201C",
+    spine: "#1A1613",
+    band: "#100D0B",
+    swatch: "#7A6252",
+    edge: "#171310",
+  },
 };
+
+const DOODLE_INKS = [
+  { id: "ink", label: "Ink", light: "#2F261E", dark: "#EDE3D2" },
+  { id: "terracotta", label: "Coral", light: "#C85A32", dark: "#F4A261" },
+  { id: "sage", label: "Sage", light: "#5B8E7D", dark: "#8AB17D" },
+  { id: "rose", label: "Rose", light: "#C95D84", dark: "#E07A8B" },
+] as const;
 
 function pointsToSvgPath(points: [number, number][]): string {
   if (points.length === 0) return "";
@@ -91,10 +130,18 @@ function pointsToSvgPath(points: [number, number][]): string {
   return points.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`).join(" ");
 }
 
+function normalizeStroke(
+  item: [number, number][] | CoverDoodleStroke,
+  defaultColor: string
+): CoverDoodleStroke {
+  if (Array.isArray(item)) {
+    return { color: defaultColor, points: item };
+  }
+  return item;
+}
+
 /**
  * Interactive private hardcover shown on initial load.
- * Uses floating bottom Stickers tray so the bookplate never nudges upward
- * and the bottom area remains reachable when the tray is hidden.
  */
 export function NotebookCoverOverlay() {
   const isCoverClosed = useJournalStore((s) => s.isCoverClosed);
@@ -105,6 +152,7 @@ export function NotebookCoverOverlay() {
   const [opening, setOpening] = useState(false);
   const [decorateMode, setDecorateMode] = useState(false);
   const [doodleMode, setDoodleMode] = useState(false);
+  const [selectedInkId, setSelectedInkId] = useState<string>("ink");
   const [liveStroke, setLiveStroke] = useState<[number, number][] | null>(null);
 
   const svgRef = useRef<SVGSVGElement>(null);
@@ -117,7 +165,9 @@ export function NotebookCoverOverlay() {
   const activeThemeId: CoverThemeId = settings.coverTheme ?? "kraft";
   const theme = isDark ? DARK_COVER_THEMES[activeThemeId] : LIGHT_COVER_THEMES[activeThemeId];
   const savedStrokes = settings.coverDoodle ?? [];
-  const doodleStrokeColor = isDark ? "#EDE3D2" : "#2F261E";
+  const defaultInk = isDark ? "#EDE3D2" : "#2F261E";
+  const activeInkDef = DOODLE_INKS.find((i) => i.id === selectedInkId) ?? DOODLE_INKS[0];
+  const activeInkColor = isDark ? activeInkDef.dark : activeInkDef.light;
 
   const handleOpen = () => {
     if (opening) return;
@@ -146,7 +196,12 @@ export function NotebookCoverOverlay() {
     strokeRef.current = [];
     setLiveStroke(null);
     if (pts.length > 0) {
-      updateSettings({ coverDoodle: [...savedStrokes.slice(-19), pts] });
+      updateSettings({
+        coverDoodle: [
+          ...savedStrokes.slice(-24),
+          { color: activeInkColor, points: pts },
+        ],
+      });
     }
   };
 
@@ -244,7 +299,7 @@ export function NotebookCoverOverlay() {
         )}
       </div>
 
-      {/* Centered Bookplate (stays fixed in place — never nudged when sticker tray opens) */}
+      {/* Centered Bookplate */}
       <div className="relative z-10 my-auto mx-auto w-full max-w-[270px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-5 py-5 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2">
         <div className="absolute inset-2 rounded-lg border border-dashed border-[#DFD2BA] pointer-events-none" />
 
@@ -257,6 +312,30 @@ export function NotebookCoverOverlay() {
         <p className="relative font-hand text-xl text-[#766859]">
           {settings.ownerName} • {settings.activeYear}
         </p>
+
+        {/* Doodle Ink Swatches when Doodle mode is active */}
+        {doodleMode && (
+          <div className="relative flex items-center justify-center gap-2 pt-0.5">
+            {DOODLE_INKS.map((ink) => {
+              const color = isDark ? ink.dark : ink.light;
+              return (
+                <button
+                  key={ink.id}
+                  type="button"
+                  onClick={() => setSelectedInkId(ink.id)}
+                  aria-label={`${ink.label} doodle ink`}
+                  style={{ backgroundColor: color }}
+                  className={[
+                    "w-4 h-4 rounded-full border transition",
+                    selectedInkId === ink.id
+                      ? "ring-2 ring-offset-1 ring-[#2F261E] scale-110"
+                      : "border-[#2F261E]/25",
+                  ].join(" ")}
+                />
+              );
+            })}
+          </div>
+        )}
 
         {/* Interactive Freehand Doodle Box on the Cover */}
         <div className="relative pt-1">
@@ -306,22 +385,27 @@ export function NotebookCoverOverlay() {
                 {doodleMode ? "Draw a doodle here..." : "Tap Doodle above to sketch"}
               </text>
             )}
-            {savedStrokes.map((pts, idx) => (
-              <path
-                key={idx}
-                d={pointsToSvgPath(pts)}
-                fill="none"
-                stroke={doodleStrokeColor}
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ))}
+            {savedStrokes.map((raw, idx) => {
+              const st = normalizeStroke(raw, defaultInk);
+              const strokeColor =
+                isDark && st.color === "#2F261E" ? "#EDE3D2" : st.color;
+              return (
+                <path
+                  key={idx}
+                  d={pointsToSvgPath(st.points)}
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              );
+            })}
             {liveStroke && (
               <path
                 d={pointsToSvgPath(liveStroke)}
                 fill="none"
-                stroke="#C85A32"
+                stroke={activeInkColor}
                 strokeWidth="2.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -342,7 +426,7 @@ export function NotebookCoverOverlay() {
         </div>
       </div>
 
-      {/* Bottom Cover Theme Color Swatches + Private Badge (always clear of elastic band) */}
+      {/* Bottom Cover Theme Color Swatches (6 colors) + Private Badge */}
       <div className="relative z-10 flex items-center justify-between gap-2 pr-6">
         <div className="flex items-center gap-1.5 rounded-full bg-[#FAF5EA]/90 px-2.5 py-1">
           <span className="text-[10px] font-semibold text-[#6B5B4B]">Cover:</span>
@@ -358,7 +442,7 @@ export function NotebookCoverOverlay() {
                 aria-label={`${LIGHT_COVER_THEMES[id].label} cover`}
                 style={{ backgroundColor: swatchColor }}
                 className={[
-                  "w-4 h-4 rounded-full border transition",
+                  "w-3.5 h-3.5 rounded-full border transition",
                   activeThemeId === id
                     ? "border-[#2F261E] ring-1 ring-[#2F261E] scale-110"
                     : "border-[#2F261E]/25",
@@ -373,7 +457,7 @@ export function NotebookCoverOverlay() {
         </span>
       </div>
 
-      {/* Floating bottom tray (does not push bookplate upward and can be hidden to reach bottom area) */}
+      {/* Floating bottom tray */}
       {decorateMode && (
         <div className="absolute inset-x-3 bottom-3 z-30">
           <DecorationDrawer pageKey="cover" />

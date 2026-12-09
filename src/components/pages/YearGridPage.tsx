@@ -7,6 +7,8 @@ import { useHandPainter } from "@/components/craft/useHandPainter";
 import { MonthSpreadPage } from "@/components/pages/MonthSpreadPage";
 import {
   buildYearGridMatrix,
+  computeJournalInsights,
+  getDaysInYear,
   getLocalTodayKey,
   MONTH_SHORT_NAMES,
 } from "@/lib/dateGrid";
@@ -33,6 +35,12 @@ export function YearGridPage() {
     () => new Map(settings.moods.map((m) => [m.id, m])),
     [settings.moods]
   );
+
+  const yearInsights = useMemo(
+    () => computeJournalInsights(settings.activeYear, entries, settings.moods),
+    [settings.activeYear, entries, settings.moods]
+  );
+  const totalDaysInYear = getDaysInYear(settings.activeYear);
 
   return (
     <div className="px-3 py-2 space-y-2">
@@ -135,6 +143,22 @@ export function YearGridPage() {
                   })}
                 </div>
               ))}
+            </div>
+
+            <div className="mt-2 pt-2 border-t border-[#EAE0CC] flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#7A6B5A]">
+              <span>
+                <strong className="text-[#2F261E]">{yearInsights.filledDaysCount}</strong> / {totalDaysInYear} days logged
+              </span>
+              <div className="flex items-center gap-3">
+                {yearInsights.topMood && (
+                  <span>
+                    Top: <strong className="text-[#2F261E]">{yearInsights.topMood.mood.label}</strong>
+                  </span>
+                )}
+                <span>
+                  Best run: <strong className="text-[#2F261E]">{yearInsights.longestStreak}d</strong>
+                </span>
+              </div>
             </div>
           </div>
         </>

@@ -55,6 +55,20 @@ export function JournalShell() {
   }, [hydrate]);
 
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setSettingsOpen(false);
+      setExtrasMenuOpen(false);
+      const state = useJournalStore.getState();
+      if (state.selectedDate) state.openDaySheet(null);
+      if (state.selectedMediaDate) state.openMediaSheet(null);
+      if (state.selectedNoteDate) state.openNoteSheet(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
     if (process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});

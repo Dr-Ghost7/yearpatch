@@ -86,5 +86,38 @@ describe("useJournalStore hand-painting and erasing", () => {
 
     store.rotateDecoration(dec.id);
     expect(useJournalStore.getState().decorations[0]?.rotation).toBe(333);
+
+    store.scaleDecoration(dec.id);
+    expect(useJournalStore.getState().decorations[0]?.scale).toBe(1.3);
+    store.scaleDecoration(dec.id);
+    expect(useJournalStore.getState().decorations[0]?.scale).toBe(0.8);
+    store.scaleDecoration(dec.id);
+    expect(useJournalStore.getState().decorations[0]?.scale).toBe(1);
+
+    store.scaleDecoration(dec.id, 1.65);
+    expect(useJournalStore.getState().decorations[0]?.scale).toBe(1.65);
+    store.scaleDecoration(dec.id, 4);
+    expect(useJournalStore.getState().decorations[0]?.scale).toBe(2);
+  });
+
+  it("allows adding up to 8 moods and removing down to 2 moods", () => {
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+
+    const startCount = useJournalStore.getState().settings.moods.length;
+    expect(startCount).toBe(6);
+
+    store.addMood({ id: "excited", label: "Excited", color: "#F6C86E", pattern: "dots" });
+    store.addMood({ id: "chill", label: "Chill", color: "#7CC6C4", pattern: "diagonal" });
+    store.addMood({ id: "extra", label: "Extra", color: "#000000", pattern: "solid" });
+    expect(useJournalStore.getState().settings.moods).toHaveLength(8);
+
+    while (useJournalStore.getState().settings.moods.length > 2) {
+      const firstId = useJournalStore.getState().settings.moods[0]!.id;
+      useJournalStore.getState().removeMood(firstId);
+    }
+    expect(useJournalStore.getState().settings.moods).toHaveLength(2);
+    useJournalStore.getState().removeMood(useJournalStore.getState().settings.moods[0]!.id);
+    expect(useJournalStore.getState().settings.moods).toHaveLength(2);
   });
 });

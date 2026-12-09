@@ -21,7 +21,17 @@ export interface StickerDefinition {
 export interface WashiDefinition {
   id: string;
   name: string;
-  pattern: "gingham" | "stripes" | "floral" | "kraft" | "polka";
+  pattern:
+    | "gingham"
+    | "stripes"
+    | "floral"
+    | "kraft"
+    | "polka"
+    | "lavender"
+    | "matcha"
+    | "sunset"
+    | "stars"
+    | "zigzag";
   primary: string;
   secondary: string;
   imageSrc?: string; // Optional custom 320x80 transparent PNG in /public/washi/
@@ -63,6 +73,41 @@ export const WASHI_TAPES: WashiDefinition[] = [
     primary: "#E9B872",
     secondary: "#FAF1DC",
   },
+  {
+    id: "washi-lavender",
+    name: "Lilac Check",
+    pattern: "lavender",
+    primary: "#B298DC",
+    secondary: "#F5EFFC",
+  },
+  {
+    id: "washi-matcha",
+    name: "Matcha Dots",
+    pattern: "matcha",
+    primary: "#7AA874",
+    secondary: "#EFF6EA",
+  },
+  {
+    id: "washi-sunset",
+    name: "Peach Fade",
+    pattern: "sunset",
+    primary: "#F4A261",
+    secondary: "#E07A8B",
+  },
+  {
+    id: "washi-stars",
+    name: "Night Dots",
+    pattern: "stars",
+    primary: "#2F3E54",
+    secondary: "#F7D98C",
+  },
+  {
+    id: "washi-zigzag",
+    name: "Clay Zigzag",
+    pattern: "zigzag",
+    primary: "#C97B63",
+    secondary: "#FDF3EB",
+  },
 ];
 
 function countMaxDaysInAnyMonth(year: number, entries: Record<DateKey, DayEntry>): number {
@@ -80,6 +125,7 @@ function countMaxDaysInAnyMonth(year: number, entries: Record<DateKey, DayEntry>
 }
 
 export const STICKER_CATALOG: StickerDefinition[] = [
+  // Starter creative pack (always available)
   {
     id: "sticker-first-day",
     name: "Gold Star",
@@ -94,6 +140,35 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     color: "#6D597A",
     isUnlocked: () => true,
   },
+  {
+    id: "sticker-coffee",
+    name: "Warm Mug",
+    description: "Starter sticker",
+    color: "#9C6B4E",
+    isUnlocked: () => true,
+  },
+  {
+    id: "sticker-heart-stamp",
+    name: "Heart Stamp",
+    description: "Starter sticker",
+    color: "#E07A8B",
+    isUnlocked: () => true,
+  },
+  {
+    id: "sticker-paper-plane",
+    name: "Paper Plane",
+    description: "Starter sticker",
+    color: "#6C8EAD",
+    isUnlocked: () => true,
+  },
+  {
+    id: "sticker-music-note",
+    name: "Vinyl Note",
+    description: "Starter sticker",
+    color: "#8C6BB1",
+    isUnlocked: () => true,
+  },
+  // Challenge & milestone rewards
   {
     id: "sticker-first-pixel",
     name: "First Pixel",

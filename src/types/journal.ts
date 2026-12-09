@@ -110,20 +110,26 @@ export interface PlacedDecoration {
   x: number; // percentage 0..100
   y: number; // percentage 0..100
   rotation: number; // degrees
+  scale?: number; // e.g. 0.85, 1, 1.3
 }
 
-export type CoverThemeId = "kraft" | "sage" | "rose" | "navy";
+export type CoverThemeId = "kraft" | "sage" | "rose" | "navy" | "plum" | "espresso";
 export type ThemeMode = "light" | "dark";
+
+export interface CoverDoodleStroke {
+  color: string;
+  points: [number, number][];
+}
 
 export interface JournalSettings {
   title: string;
   ownerName: string;
   activeYear: number;
   coverTheme?: CoverThemeId;
-  coverDoodle?: [number, number][][];
+  coverDoodle?: Array<[number, number][] | CoverDoodleStroke>;
   themeMode?: ThemeMode;
   patternAccessibilityMode: boolean;
-  moods: MoodOption[]; // 5-6 items
+  moods: MoodOption[]; // 2-8 items
   optionalPages: OptionalPagesEnabled;
   customTrackers: CustomTrackerConfig[]; // up to 3
 }

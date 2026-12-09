@@ -165,7 +165,7 @@ export function parseAndValidateJournalImport(
   const rawSettings = record.settings as Record<string, unknown>;
   const defaults = createDefaultSettings();
   const moods = Array.isArray(rawSettings.moods) && rawSettings.moods.length >= 2
-    ? (rawSettings.moods as JournalSettings["moods"]).slice(0, 6)
+    ? (rawSettings.moods as JournalSettings["moods"]).slice(0, 8)
     : defaults.moods;
 
   const settings: JournalSettings = {
@@ -185,11 +185,13 @@ export function parseAndValidateJournalImport(
       rawSettings.coverTheme === "kraft" ||
       rawSettings.coverTheme === "sage" ||
       rawSettings.coverTheme === "rose" ||
-      rawSettings.coverTheme === "navy"
+      rawSettings.coverTheme === "navy" ||
+      rawSettings.coverTheme === "plum" ||
+      rawSettings.coverTheme === "espresso"
         ? rawSettings.coverTheme
         : "kraft",
     coverDoodle: Array.isArray(rawSettings.coverDoodle)
-      ? (rawSettings.coverDoodle as [number, number][][])
+      ? (rawSettings.coverDoodle as JournalSettings["coverDoodle"])
       : undefined,
     themeMode: rawSettings.themeMode === "dark" ? "dark" : "light",
     patternAccessibilityMode: Boolean(rawSettings.patternAccessibilityMode),

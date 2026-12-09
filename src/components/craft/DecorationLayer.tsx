@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Lock, RotateCw, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Lock, Maximize2, RotateCw, X } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
+import { HorizontalShelf } from "@/components/craft/HorizontalShelf";
 import { STICKER_CATALOG, WASHI_TAPES } from "@/lib/stickers";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { PlacedDecoration } from "@/types/journal";
@@ -24,6 +25,7 @@ function WashiStripGraphic({ assetId }: { assetId: string }) {
   const bgStyle: React.CSSProperties = (() => {
     switch (tape.pattern) {
       case "gingham":
+      case "lavender":
         return {
           backgroundColor: tape.secondary,
           backgroundImage: `linear-gradient(90deg, ${tape.primary}88 50%, transparent 50%), linear-gradient(${tape.primary}88 50%, transparent 50%)`,
@@ -35,10 +37,21 @@ function WashiStripGraphic({ assetId }: { assetId: string }) {
           backgroundImage: `repeating-linear-gradient(45deg, ${tape.primary}aa, ${tape.primary}aa 5px, transparent 5px, transparent 10px)`,
         };
       case "polka":
+      case "matcha":
+      case "stars":
         return {
           backgroundColor: tape.primary,
-          backgroundImage: `radial-gradient(${tape.secondary}cc 2px, transparent 2px)`,
+          backgroundImage: `radial-gradient(${tape.secondary}dd 2px, transparent 2px)`,
           backgroundSize: "10px 10px",
+        };
+      case "sunset":
+        return {
+          backgroundImage: `linear-gradient(90deg, ${tape.primary}, ${tape.secondary})`,
+        };
+      case "zigzag":
+        return {
+          backgroundColor: tape.secondary,
+          backgroundImage: `repeating-linear-gradient(135deg, ${tape.primary}bb 0 4px, transparent 4px 8px), repeating-linear-gradient(225deg, ${tape.primary}88 0 4px, transparent 4px 8px)`,
         };
       case "floral":
         return {
@@ -73,6 +86,15 @@ type DragInteraction =
       startAngle: number;
       baseRotation: number;
       didDrag: boolean;
+    }
+  | {
+      kind: "scale";
+      id: string;
+      centerX: number;
+      centerY: number;
+      startDist: number;
+      baseScale: number;
+      didDrag: boolean;
     };
 
 export function DecorationLayer({
@@ -85,6 +107,7 @@ export function DecorationLayer({
   const decorations = useJournalStore((s) => s.decorations);
   const moveDecoration = useJournalStore((s) => s.moveDecoration);
   const rotateDecoration = useJournalStore((s) => s.rotateDecoration);
+  const scaleDecoration = useJournalStore((s) => s.scaleDecoration);
   const removeDecoration = useJournalStore((s) => s.removeDecoration);
   const containerRef = useRef<HTMLDivElement>(null);
   const interactionRef = useRef<DragInteraction | null>(null);
@@ -104,20 +127,34 @@ export function DecorationLayer({
       return;
     }
 
-    const currentAngle =
-      Math.atan2(e.clientY - active.centerY, e.clientX - active.centerX) *
-      (180 / Math.PI);
-    const delta = currentAngle - active.startAngle;
-    if (Math.abs(delta) > 2) {
+    if (active.kind === "rotate") {
+      const currentAngle =
+        Math.atan2(e.clientY - active.centerY, e.clientX - active.centerX) *
+        (180 / Math.PI);
+      const delta = currentAngle - active.startAngle;
+      if (Math.abs(delta) > 2) {
+        active.didDrag = true;
+      }
+      rotateDecoration(active.id, active.baseRotation + delta);
+      return;
+    }
+
+    const currDist = Math.hypot(
+      e.clientX - active.centerX,
+      e.clientY - active.centerY
+    );
+    if (Math.abs(currDist - active.startDist) > 3) {
       active.didDrag = true;
     }
-    rotateDecoration(active.id, active.baseRotation + delta);
+    scaleDecoration(active.id, active.baseScale * (currDist / active.startDist));
   };
 
   const endInteraction = () => {
     const active = interactionRef.current;
     if (active && active.kind === "rotate" && !active.didDrag) {
       rotateDecoration(active.id);
+    } else if (active && active.kind === "scale" && !active.didDrag) {
+      scaleDecoration(active.id);
     }
     interactionRef.current = null;
   };
@@ -135,13 +172,14 @@ export function DecorationLayer({
     >
       {pageDecorations.map((dec: PlacedDecoration) => {
         const stickerDef = STICKER_CATALOG.find((s) => s.id === dec.assetId);
+        const scale = dec.scale ?? 1;
         return (
           <div
             key={dec.id}
             style={{
               left: `${dec.x}%`,
               top: `${dec.y}%`,
-              transform: `translate(-50%, -50%) rotate(${dec.rotation}deg)`,
+              transform: `translate(-50%, -50%) rotate(${dec.rotation}deg) scale(${scale})`,
             }}
             onPointerDown={(e) => {
               if (!decorateMode) return;
@@ -149,7 +187,7 @@ export function DecorationLayer({
               try {
                 containerRef.current?.setPointerCapture(e.pointerId);
               } catch {
-                // Ignore if unsupported
+                // Ignore
               }
               interactionRef.current = { kind: "move", id: dec.id };
             }}
@@ -187,7 +225,7 @@ export function DecorationLayer({
                     try {
                       containerRef.current?.setPointerCapture(e.pointerId);
                     } catch {
-                      // Ignore if unsupported
+                      // Ignore
                     }
                     interactionRef.current = {
                       kind: "rotate",
@@ -217,6 +255,47 @@ export function DecorationLayer({
                 >
                   <X className="w-3 h-3" />
                 </button>
+                <button
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    const parent = e.currentTarget.parentElement;
+                    if (!parent) return;
+                    const rect = parent.getBoundingClientRect();
+                    const centerX = rect.left + rect.width / 2;
+                    const centerY = rect.top + rect.height / 2;
+                    const startDist = Math.max(
+                      12,
+                      Math.hypot(e.clientX - centerX, e.clientY - centerY)
+                    );
+                    try {
+                      containerRef.current?.setPointerCapture(e.pointerId);
+                    } catch {
+                      // Ignore
+                    }
+                    interactionRef.current = {
+                      kind: "scale",
+                      id: dec.id,
+                      centerX,
+                      centerY,
+                      startDist,
+                      baseScale: dec.scale ?? 1,
+                      didDrag: false,
+                    };
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      scaleDecoration(dec.id);
+                    }
+                  }}
+                  title="Drag or tap to resize"
+                  aria-label="Resize decoration"
+                  className="absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full bg-[#FAF5EA] border border-[#2F261E] text-[#2F261E] flex items-center justify-center shadow cursor-nwse-resize touch-none"
+                >
+                  <Maximize2 className="w-2.5 h-2.5" />
+                </button>
               </>
             )}
           </div>
@@ -227,8 +306,7 @@ export function DecorationLayer({
 }
 
 /**
- * Collapsible floating tray so users can add stickers/washi, then collapse
- * the tray to reach and edit stickers anywhere on the page (including the bottom).
+ * Collapsible floating tray with mouse-wheel & click-arrow scrolling on desktop.
  */
 export function DecorationDrawer({ pageKey }: { pageKey: string }) {
   const settings = useJournalStore((s) => s.settings);
@@ -308,7 +386,7 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
       </div>
 
       {tab === "washi" ? (
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <HorizontalShelf>
           {WASHI_TAPES.map((tape) => (
             <button
               key={tape.id}
@@ -329,9 +407,9 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
               <span className="text-[10px] font-semibold text-[#5A4C3E]">{tape.name}</span>
             </button>
           ))}
-        </div>
+        </HorizontalShelf>
       ) : (
-        <div className="flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <HorizontalShelf>
           {stickersWithStatus.map((st) => (
             <button
               key={st.id}
@@ -378,7 +456,7 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
               </span>
             </button>
           ))}
-        </div>
+        </HorizontalShelf>
       )}
     </div>
   );

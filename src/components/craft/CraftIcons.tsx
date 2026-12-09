@@ -157,6 +157,35 @@ export function StickerArtwork({
           strokeLinejoin="round"
         />
       )}
+      {stickerId === "sticker-coffee" && (
+        <g stroke="#2F261E" strokeWidth="1.4" strokeLinecap="round">
+          <path d="M16 21 H30 V29 A5 5 0 0 1 16 29 Z" fill={color} />
+          <path d="M30 22.5 H33 A2 2 0 0 1 33 26.5 H30" fill="none" />
+          <path d="M21 15 Q22 17 21 19 M25 14 Q26 16 25 18" fill="none" />
+        </g>
+      )}
+      {stickerId === "sticker-heart-stamp" && (
+        <path
+          d="M24 33 C17 28 14 24 14 19.5 A5 5 0 0 1 24 18 A5 5 0 0 1 34 19.5 C34 24 31 28 24 33 Z"
+          fill={color}
+          stroke="#2F261E"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      )}
+      {stickerId === "sticker-paper-plane" && (
+        <g stroke="#2F261E" strokeWidth="1.4" strokeLinejoin="round">
+          <path d="M13 24 L34 15 L27 33 L22 26 Z" fill={color} />
+          <path d="M22 26 L34 15" fill="none" />
+        </g>
+      )}
+      {stickerId === "sticker-music-note" && (
+        <g stroke="#2F261E" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M21 30 V17 L32 15 V27" fill="none" />
+          <circle cx="18.5" cy="30.5" r="3" fill={color} />
+          <circle cx="29.5" cy="27.5" r="3" fill={color} />
+        </g>
+      )}
       {stickerId === "sticker-first-pixel" && (
         <rect
           x="16"

@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
+import { HorizontalShelf } from "@/components/craft/HorizontalShelf";
 import {
   addDaysToDateKey,
   getWeekdayIndex,
@@ -143,7 +144,7 @@ export function NoteEntrySheet() {
               <span className="block text-[10px] font-bold uppercase tracking-wider text-[#766859]">
                 Note Sticker
               </span>
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <HorizontalShelf>
                 <button
                   type="button"
                   onClick={() =>
@@ -186,7 +187,7 @@ export function NoteEntrySheet() {
                     </button>
                   );
                 })}
-              </div>
+              </HorizontalShelf>
             </div>
           </div>
 

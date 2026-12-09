@@ -70,6 +70,7 @@ interface JournalStoreState {
   addDecoration: (decoration: Omit<PlacedDecoration, "id">) => void;
   moveDecoration: (id: string, x: number, y: number) => void;
   rotateDecoration: (id: string, rotation?: number) => void;
+  scaleDecoration: (id: string, nextScale?: number) => void;
   removeDecoration: (id: string) => void;
 
   exportBackupJson: () => string;
@@ -390,7 +391,7 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
 
   addMood: (mood) => {
     set((s) => {
-      if (s.settings.moods.length >= 6) return s;
+      if (s.settings.moods.length >= 8) return s;
       return {
         settings: {
           ...s.settings,
@@ -476,6 +477,24 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
             }
           : d
       ),
+    }));
+    schedulePersist(get());
+  },
+
+  scaleDecoration: (id, scale) => {
+    const cycle = [1, 1.3, 0.8];
+    set((s) => ({
+      decorations: s.decorations.map((d) => {
+        if (d.id !== id) return d;
+        if (scale !== undefined) {
+          const clamped = Math.round(Math.min(2.0, Math.max(0.55, scale)) * 100) / 100;
+          return { ...d, scale: clamped };
+        }
+        const curr = d.scale ?? 1;
+        const idx = cycle.findIndex((v) => Math.abs(v - curr) < 0.05);
+        const nextScale = cycle[(idx + 1) % cycle.length];
+        return { ...d, scale: nextScale };
+      }),
     }));
     schedulePersist(get());
   },

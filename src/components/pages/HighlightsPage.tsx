@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { Plus } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Plus, Search } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
 import { getLocalTodayKey } from "@/lib/dateGrid";
 import { STICKER_CATALOG } from "@/lib/stickers";
@@ -12,6 +12,7 @@ export function HighlightsPage() {
   const entries = useJournalStore((s) => s.entries);
   const openNoteSheet = useJournalStore((s) => s.openNoteSheet);
 
+  const [query, setQuery] = useState("");
   const todayKey = getLocalTodayKey();
   const moodById = useMemo(
     () => new Map(settings.moods.map((m) => [m.id, m])),
@@ -20,7 +21,7 @@ export function HighlightsPage() {
 
   const highlights = useMemo(() => {
     const prefix = `${settings.activeYear}-`;
-    return Object.values(entries)
+    const list = Object.values(entries)
       .filter(
         (e) =>
           e.date.startsWith(prefix) &&
@@ -29,7 +30,15 @@ export function HighlightsPage() {
             Boolean(e.noteStickerId))
       )
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [entries, settings.activeYear]);
+
+    if (!query.trim()) return list;
+    const q = query.trim().toLowerCase();
+    return list.filter(
+      (e) =>
+        e.highlightWord?.toLowerCase().includes(q) ||
+        e.highlightNote?.toLowerCase().includes(q)
+    );
+  }, [entries, settings.activeYear, query]);
 
   return (
     <div className="p-3 pb-5 space-y-2.5 min-h-full">
@@ -51,6 +60,18 @@ export function HighlightsPage() {
           <Plus className="w-3.5 h-3.5" />
           Add
         </button>
+      </div>
+
+      {/* Note Search (matches Media tab symmetry) */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-[#8A7865] absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search your notes..."
+          className="w-full rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] pl-9 pr-3 py-2.5 text-sm text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E]"
+        />
       </div>
 
       <div className="space-y-2">

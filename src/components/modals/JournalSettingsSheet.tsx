@@ -1,10 +1,16 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Download, Eye, Moon, RotateCcw, Sparkles, Sun, Trash2, Upload, X } from "lucide-react";
+import { Download, Eye, Moon, Plus, RotateCcw, Sparkles, Sun, Trash2, Upload, X } from "lucide-react";
 import { PATTERN_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { OptionalPagesEnabled, PatternId } from "@/types/journal";
+
+const EXTRA_MOOD_PRESETS: { color: string; label: string; pattern: PatternId }[] = [
+  { color: "#F6C86E", label: "Excited", pattern: "dots" },
+  { color: "#7CC6C4", label: "Chill", pattern: "diagonal" },
+  { color: "#D98CB3", label: "Creative", pattern: "crosshatch" },
+];
 
 export function JournalSettingsSheet({
   open,
@@ -16,6 +22,8 @@ export function JournalSettingsSheet({
   const settings = useJournalStore((s) => s.settings);
   const updateSettings = useJournalStore((s) => s.updateSettings);
   const updateMood = useJournalStore((s) => s.updateMood);
+  const addMood = useJournalStore((s) => s.addMood);
+  const removeMood = useJournalStore((s) => s.removeMood);
   const toggleOptionalPage = useJournalStore((s) => s.toggleOptionalPage);
   const updateCustomTracker = useJournalStore((s) => s.updateCustomTracker);
   const exportBackupJson = useJournalStore((s) => s.exportBackupJson);
@@ -196,9 +204,39 @@ export function JournalSettingsSheet({
                     </option>
                   ))}
                 </select>
+                {settings.moods.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => removeMood(mood.id)}
+                    aria-label={`Remove ${mood.label}`}
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-[#9E4F4F] hover:bg-[#FCEAEA] transition shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
+
+          {settings.moods.length < 8 && (
+            <button
+              type="button"
+              onClick={() => {
+                const preset =
+                  EXTRA_MOOD_PRESETS[settings.moods.length % EXTRA_MOOD_PRESETS.length];
+                addMood({
+                  id: `mood-${Date.now().toString(36)}`,
+                  label: preset.label,
+                  color: preset.color,
+                  pattern: preset.pattern,
+                });
+              }}
+              className="mt-1 inline-flex items-center gap-1 rounded-full border border-dashed border-[#C7B79D] px-3 py-1 text-[11px] font-bold text-[#5A4C3E] hover:bg-[#EFE6D5] transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Mood ({settings.moods.length}/8)
+            </button>
+          )}
         </section>
 
         {/* Turn Pages On/Off */}
