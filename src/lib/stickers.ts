@@ -1,5 +1,5 @@
 import type { DateKey, DayEntry, JournalSettings, MoodOption } from "@/types/journal";
-import { computeJournalInsights, getDaysInMonth, formatDateKey, getWeekdayIndex } from "@/lib/dateGrid";
+import { computeJournalInsights, formatDateKey, getDaysInMonth, parseDateKey } from "@/lib/dateGrid";
 
 export interface StickerCheckContext {
   year: number;
@@ -13,7 +13,7 @@ export interface StickerDefinition {
   name: string;
   description: string;
   color: string;
-  imageSrc?: string; // Drop custom 256x256 transparent PNGs into /public/stickers/ and link here
+  imageSrc?: string;
   isUnlocked: (ctx: StickerCheckContext) => boolean;
   getProgress?: (ctx: StickerCheckContext) => string;
 }
@@ -34,7 +34,38 @@ export interface WashiDefinition {
     | "zigzag";
   primary: string;
   secondary: string;
-  imageSrc?: string; // Optional custom 320x80 transparent PNG in /public/washi/
+  requiredDays: number;
+  imageSrc?: string;
+  isUnlocked: (ctx: StickerCheckContext) => boolean;
+  getProgress: (ctx: StickerCheckContext) => string;
+}
+
+function isEntryLogged(entry?: DayEntry): boolean {
+  if (!entry) return false;
+  return Boolean(
+    entry.moodId ||
+      entry.weather ||
+      entry.energy ||
+      entry.focus ||
+      entry.media?.title ||
+      entry.highlightWord?.trim() ||
+      entry.highlightNote?.trim() ||
+      (entry.custom && Object.values(entry.custom).some(Boolean))
+  );
+}
+
+export function countTotalLoggedDays(entries: Record<DateKey, DayEntry>): number {
+  return Object.values(entries).filter((e) => isEntryLogged(e)).length;
+}
+
+function makeWashiRule(requiredDays: number) {
+  return {
+    requiredDays,
+    isUnlocked: ({ entries }: StickerCheckContext) =>
+      countTotalLoggedDays(entries) >= requiredDays,
+    getProgress: ({ entries }: StickerCheckContext) =>
+      `${Math.min(requiredDays, countTotalLoggedDays(entries))}/${requiredDays}`,
+  };
 }
 
 export const WASHI_TAPES: WashiDefinition[] = [
@@ -44,13 +75,7 @@ export const WASHI_TAPES: WashiDefinition[] = [
     pattern: "gingham",
     primary: "#E5989B",
     secondary: "#FFF6EC",
-  },
-  {
-    id: "washi-sage",
-    name: "Sage Stripe",
-    pattern: "stripes",
-    primary: "#9BB890",
-    secondary: "#E7F0DF",
+    ...makeWashiRule(0),
   },
   {
     id: "washi-kraft",
@@ -58,6 +83,15 @@ export const WASHI_TAPES: WashiDefinition[] = [
     pattern: "kraft",
     primary: "#D2B48C",
     secondary: "#B89365",
+    ...makeWashiRule(5),
+  },
+  {
+    id: "washi-sage",
+    name: "Sage Stripe",
+    pattern: "stripes",
+    primary: "#9BB890",
+    secondary: "#E7F0DF",
+    ...makeWashiRule(10),
   },
   {
     id: "washi-sky",
@@ -65,6 +99,7 @@ export const WASHI_TAPES: WashiDefinition[] = [
     pattern: "polka",
     primary: "#89ACC8",
     secondary: "#F9F4E8",
+    ...makeWashiRule(15),
   },
   {
     id: "washi-ochre",
@@ -72,13 +107,7 @@ export const WASHI_TAPES: WashiDefinition[] = [
     pattern: "floral",
     primary: "#E9B872",
     secondary: "#FAF1DC",
-  },
-  {
-    id: "washi-lavender",
-    name: "Lilac Check",
-    pattern: "lavender",
-    primary: "#B298DC",
-    secondary: "#F5EFFC",
+    ...makeWashiRule(25),
   },
   {
     id: "washi-matcha",
@@ -86,6 +115,7 @@ export const WASHI_TAPES: WashiDefinition[] = [
     pattern: "matcha",
     primary: "#7AA874",
     secondary: "#EFF6EA",
+    ...makeWashiRule(35),
   },
   {
     id: "washi-sunset",
@@ -93,13 +123,15 @@ export const WASHI_TAPES: WashiDefinition[] = [
     pattern: "sunset",
     primary: "#F4A261",
     secondary: "#E07A8B",
+    ...makeWashiRule(50),
   },
   {
-    id: "washi-stars",
-    name: "Night Dots",
-    pattern: "stars",
-    primary: "#2F3E54",
-    secondary: "#F7D98C",
+    id: "washi-lavender",
+    name: "Lilac Check",
+    pattern: "lavender",
+    primary: "#B298DC",
+    secondary: "#F5EFFC",
+    ...makeWashiRule(75),
   },
   {
     id: "washi-zigzag",
@@ -107,6 +139,15 @@ export const WASHI_TAPES: WashiDefinition[] = [
     pattern: "zigzag",
     primary: "#C97B63",
     secondary: "#FDF3EB",
+    ...makeWashiRule(100),
+  },
+  {
+    id: "washi-stars",
+    name: "Night Dots",
+    pattern: "stars",
+    primary: "#2F3E54",
+    secondary: "#F7D98C",
+    ...makeWashiRule(150),
   },
 ];
 
@@ -124,65 +165,71 @@ function countMaxDaysInAnyMonth(year: number, entries: Record<DateKey, DayEntry>
   return best;
 }
 
+function hasComebackAfterBreak(entries: Record<DateKey, DayEntry>): boolean {
+  const dayNumbers = Object.values(entries)
+    .filter((e) => isEntryLogged(e))
+    .map((e) => {
+      const parsed = parseDateKey(e.date);
+      if (!parsed) return null;
+      return Math.floor(Date.UTC(parsed.year, parsed.month - 1, parsed.day) / 86_400_000);
+    })
+    .filter((n): n is number => n !== null)
+    .sort((a, b) => a - b);
+
+  for (let i = 1; i < dayNumbers.length; i++) {
+    // Difference >= 4 means at least 3 unlogged calendar days in between
+    if (dayNumbers[i]! - dayNumbers[i - 1]! >= 4) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export const STICKER_CATALOG: StickerDefinition[] = [
-  // Starter creative pack (always available)
+  // 2 Starter Stickers (always unlocked)
   {
     id: "sticker-first-day",
     name: "Gold Star",
     description: "Starter sticker",
     color: "#F4A261",
-    isUnlocked: () => true,
-  },
-  {
-    id: "sticker-rainbow",
-    name: "Color Pop",
-    description: "Starter sticker",
-    color: "#6D597A",
-    isUnlocked: () => true,
-  },
-  {
-    id: "sticker-coffee",
-    name: "Warm Mug",
-    description: "Starter sticker",
-    color: "#9C6B4E",
+    imageSrc: "/stickers/sticker-first-day.png",
     isUnlocked: () => true,
   },
   {
     id: "sticker-heart-stamp",
     name: "Heart Stamp",
     description: "Starter sticker",
-    color: "#E07A8B",
+    color: "#E84A6A",
+    imageSrc: "/stickers/sticker-heart-stamp.png",
     isUnlocked: () => true,
   },
-  {
-    id: "sticker-paper-plane",
-    name: "Paper Plane",
-    description: "Starter sticker",
-    color: "#6C8EAD",
-    isUnlocked: () => true,
-  },
-  {
-    id: "sticker-music-note",
-    name: "Vinyl Note",
-    description: "Starter sticker",
-    color: "#8C6BB1",
-    isUnlocked: () => true,
-  },
-  // Challenge & milestone rewards
+
+  // Milestone & Activity Rewards
   {
     id: "sticker-first-pixel",
     name: "First Pixel",
     description: "Color your first day",
-    color: "#E76F51",
+    color: "#F4A261",
+    imageSrc: "/stickers/sticker-first-pixel.png",
     isUnlocked: ({ entries }) => Object.values(entries).some((e) => Boolean(e.moodId)),
     getProgress: ({ entries }) =>
       `${Math.min(1, Object.values(entries).filter((e) => Boolean(e.moodId)).length)}/1`,
   },
   {
+    id: "sticker-cover-artist",
+    name: "Cover Artist",
+    description: "Doodle on your cover",
+    color: "#6848E8",
+    imageSrc: "/stickers/sticker-cover-artist.png",
+    isUnlocked: ({ settings }) => Boolean(settings?.coverDoodle?.length),
+    getProgress: ({ settings }) => (settings?.coverDoodle?.length ? "1/1" : "0/1"),
+  },
+  {
     id: "sticker-three-streak",
     name: "3-Day Spark",
     description: "Log 3 days in a row",
-    color: "#E9B872",
+    color: "#E8A825",
+    imageSrc: "/stickers/sticker-three-streak.png",
     isUnlocked: ({ year, entries, moods }) =>
       computeJournalInsights(year, entries, moods).longestStreak >= 3,
     getProgress: ({ year, entries, moods }) =>
@@ -192,7 +239,8 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     id: "sticker-first-week",
     name: "Full Week",
     description: "Log all 7 days of a week",
-    color: "#8AB17D",
+    color: "#1EB86C",
+    imageSrc: "/stickers/sticker-first-week.png",
     isUnlocked: ({ year, entries, moods }) =>
       computeJournalInsights(year, entries, moods).fullWeeksCount >= 1,
     getProgress: ({ year, entries, moods }) =>
@@ -202,7 +250,8 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     id: "sticker-half-month",
     name: "Half Moon",
     description: "Log 15 days in a month",
-    color: "#D48C3B",
+    color: "#E5AE18",
+    imageSrc: "/stickers/sticker-half-month.png",
     isUnlocked: ({ year, entries }) => countMaxDaysInAnyMonth(year, entries) >= 15,
     getProgress: ({ year, entries }) =>
       `${Math.min(15, countMaxDaysInAnyMonth(year, entries))}/15`,
@@ -211,96 +260,55 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     id: "sticker-first-month",
     name: "Full Month",
     description: "Finish every day of a month",
-    color: "#6C8EAD",
+    color: "#D9A11E",
+    imageSrc: "/stickers/sticker-first-month.png",
     isUnlocked: ({ year, entries, moods }) =>
       computeJournalInsights(year, entries, moods).fullMonthsCount >= 1,
     getProgress: ({ year, entries, moods }) =>
       `${Math.min(1, computeJournalInsights(year, entries, moods).fullMonthsCount)}/1 mo`,
   },
   {
-    id: "sticker-sky-watcher",
-    name: "Weather Watch",
-    description: "Log 4 different weather types",
-    color: "#4D82B8",
-    isUnlocked: ({ entries }) => {
-      const types = new Set(Object.values(entries).map((e) => e.weather).filter(Boolean));
-      return types.size >= 4;
-    },
-    getProgress: ({ entries }) => {
-      const types = new Set(Object.values(entries).map((e) => e.weather).filter(Boolean));
-      return `${Math.min(4, types.size)}/4`;
-    },
+    id: "sticker-10-days",
+    name: "10 Days In",
+    description: "Reach 10 logged days",
+    color: "#C97B53",
+    imageSrc: "/stickers/sticker-10-days.png",
+    isUnlocked: ({ entries }) => countTotalLoggedDays(entries) >= 10,
+    getProgress: ({ entries }) => `${Math.min(10, countTotalLoggedDays(entries))}/10`,
   },
   {
-    id: "sticker-rainy-cozy",
-    name: "Rainy Tea",
-    description: "Log 2 rainy or stormy days",
-    color: "#5FA8B8",
-    isUnlocked: ({ entries }) =>
-      Object.values(entries).filter((e) => e.weather === "rain" || e.weather === "storm")
-        .length >= 2,
-    getProgress: ({ entries }) => {
-      const c = Object.values(entries).filter(
-        (e) => e.weather === "rain" || e.weather === "storm"
-      ).length;
-      return `${Math.min(2, c)}/2`;
-    },
+    id: "sticker-25-days",
+    name: "25-Day Club",
+    description: "Reach 25 logged days",
+    color: "#82909E",
+    imageSrc: "/stickers/sticker-25-days.png",
+    isUnlocked: ({ entries }) => countTotalLoggedDays(entries) >= 25,
+    getProgress: ({ entries }) => `${Math.min(25, countTotalLoggedDays(entries))}/25`,
   },
   {
-    id: "sticker-media-buff",
-    name: "Story Pin",
-    description: "Log 3 movies, books, or games",
-    color: "#E07A8B",
-    isUnlocked: ({ entries }) =>
-      Object.values(entries).filter((e) => Boolean(e.media?.title)).length >= 3,
-    getProgress: ({ entries }) => {
-      const c = Object.values(entries).filter((e) => Boolean(e.media?.title)).length;
-      return `${Math.min(3, c)}/3`;
-    },
+    id: "sticker-50-days",
+    name: "50-Day Patch",
+    description: "Reach 50 logged days",
+    color: "#F2AE2E",
+    imageSrc: "/stickers/sticker-50-days.png",
+    isUnlocked: ({ entries }) => countTotalLoggedDays(entries) >= 50,
+    getProgress: ({ entries }) => `${Math.min(50, countTotalLoggedDays(entries))}/50`,
   },
   {
-    id: "sticker-note-keeper",
-    name: "Ink & Paper",
-    description: "Write 3 daily notes",
-    color: "#9C6B4E",
-    isUnlocked: ({ entries }) =>
-      Object.values(entries).filter(
-        (e) => Boolean(e.highlightWord?.trim() || e.highlightNote?.trim())
-      ).length >= 3,
-    getProgress: ({ entries }) => {
-      const c = Object.values(entries).filter(
-        (e) => Boolean(e.highlightWord?.trim() || e.highlightNote?.trim())
-      ).length;
-      return `${Math.min(3, c)}/3`;
-    },
-  },
-  {
-    id: "sticker-weekend",
-    name: "Slow Weekend",
-    description: "Color 4 weekend days",
-    color: "#5B8E7D",
-    isUnlocked: ({ entries }) => {
-      const count = Object.values(entries).filter((e) => {
-        if (!e.moodId) return false;
-        const wd = getWeekdayIndex(e.date);
-        return wd === 0 || wd === 6;
-      }).length;
-      return count >= 4;
-    },
-    getProgress: ({ entries }) => {
-      const count = Object.values(entries).filter((e) => {
-        if (!e.moodId) return false;
-        const wd = getWeekdayIndex(e.date);
-        return wd === 0 || wd === 6;
-      }).length;
-      return `${Math.min(4, count)}/4`;
-    },
+    id: "sticker-100-days",
+    name: "100-Day Quilt",
+    description: "Reach 100 logged days",
+    color: "#7D9FB5",
+    imageSrc: "/stickers/sticker-100-days.png",
+    isUnlocked: ({ entries }) => countTotalLoggedDays(entries) >= 100,
+    getProgress: ({ entries }) => `${Math.min(100, countTotalLoggedDays(entries))}/100`,
   },
   {
     id: "sticker-palette",
     name: "Full Palette",
     description: "Use 5 different mood colors",
     color: "#C95D84",
+    imageSrc: "/stickers/sticker-palette.png",
     isUnlocked: ({ entries }) => {
       const distinct = new Set(
         Object.values(entries)
@@ -319,11 +327,188 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     },
   },
   {
-    id: "sticker-cover-artist",
-    name: "Cover Artist",
-    description: "Draw a doodle on your cover",
-    color: "#5C7EA8",
-    isUnlocked: ({ settings }) => Boolean(settings?.coverDoodle?.length),
-    getProgress: ({ settings }) => (settings?.coverDoodle?.length ? "1/1" : "0/1"),
+    id: "sticker-fresh-start",
+    name: "Fresh Start",
+    description: "Log the 1st of any month",
+    color: "#268EE6",
+    imageSrc: "/stickers/sticker-fresh-start.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).some((e) => isEntryLogged(e) && e.date.endsWith("-01")),
+    getProgress: ({ entries }) =>
+      Object.values(entries).some((e) => isEntryLogged(e) && e.date.endsWith("-01"))
+        ? "1/1"
+        : "0/1",
+  },
+  {
+    id: "sticker-comeback",
+    name: "Comeback Kid",
+    description: "Log again after 3+ missed days",
+    color: "#6A994E",
+    imageSrc: "/stickers/sticker-comeback.png",
+    isUnlocked: ({ entries }) => hasComebackAfterBreak(entries),
+    getProgress: ({ entries }) => (hasComebackAfterBreak(entries) ? "1/1" : "0/1"),
+  },
+  {
+    id: "sticker-sun-chaser",
+    name: "Sun Chaser",
+    description: "Log 5 sunny days",
+    color: "#F28C28",
+    imageSrc: "/stickers/sticker-sun-chaser.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).filter((e) => e.weather === "sunny").length >= 5,
+    getProgress: ({ entries }) => {
+      const c = Object.values(entries).filter((e) => e.weather === "sunny").length;
+      return `${Math.min(5, c)}/5`;
+    },
+  },
+  {
+    id: "sticker-cloud-gazer",
+    name: "Cloud Gazer",
+    description: "Log 5 cloudy days",
+    color: "#7E8F9F",
+    imageSrc: "/stickers/sticker-cloud-gazer.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).filter((e) => e.weather === "cloudy").length >= 5,
+    getProgress: ({ entries }) => {
+      const c = Object.values(entries).filter((e) => e.weather === "cloudy").length;
+      return `${Math.min(5, c)}/5`;
+    },
+  },
+  {
+    id: "sticker-rainy-cozy",
+    name: "Rainy Tea",
+    description: "Log 3 rainy or stormy days",
+    color: "#4D82B8",
+    imageSrc: "/stickers/sticker-rainy-cozy.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).filter((e) => e.weather === "rain" || e.weather === "storm")
+        .length >= 3,
+    getProgress: ({ entries }) => {
+      const c = Object.values(entries).filter(
+        (e) => e.weather === "rain" || e.weather === "storm"
+      ).length;
+      return `${Math.min(3, c)}/3`;
+    },
+  },
+  {
+    id: "sticker-sky-watcher",
+    name: "Weather Watch",
+    description: "Log 4 different weather types",
+    color: "#D9687A",
+    imageSrc: "/stickers/sticker-sky-watcher.png",
+    isUnlocked: ({ entries }) => {
+      const types = new Set(Object.values(entries).map((e) => e.weather).filter(Boolean));
+      return types.size >= 4;
+    },
+    getProgress: ({ entries }) => {
+      const types = new Set(Object.values(entries).map((e) => e.weather).filter(Boolean));
+      return `${Math.min(4, types.size)}/4`;
+    },
+  },
+  {
+    id: "sticker-media-buff",
+    name: "Story Pin",
+    description: "Log 3 media or outing entries",
+    color: "#E04747",
+    imageSrc: "/stickers/sticker-media-buff.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).filter((e) => Boolean(e.media?.title)).length >= 3,
+    getProgress: ({ entries }) => {
+      const c = Object.values(entries).filter((e) => Boolean(e.media?.title)).length;
+      return `${Math.min(3, c)}/3`;
+    },
+  },
+  {
+    id: "sticker-five-star",
+    name: "Five-Star Fan",
+    description: "Rate any media or outing 5/5",
+    color: "#E09D1B",
+    imageSrc: "/stickers/sticker-five-star.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).some((e) => Boolean(e.media?.title) && e.media?.rating === 5),
+    getProgress: ({ entries }) =>
+      Object.values(entries).some((e) => Boolean(e.media?.title) && e.media?.rating === 5)
+        ? "1/1"
+        : "0/1",
+  },
+  {
+    id: "sticker-outing",
+    name: "Memory Outing",
+    description: "Log a trip or event",
+    color: "#5DA84D",
+    imageSrc: "/stickers/sticker-outing.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).some(
+        (e) => Boolean(e.media?.title) && (e.media?.type === "trip" || e.media?.type === "event")
+      ),
+    getProgress: ({ entries }) =>
+      Object.values(entries).some(
+        (e) => Boolean(e.media?.title) && (e.media?.type === "trip" || e.media?.type === "event")
+      )
+        ? "1/1"
+        : "0/1",
+  },
+  {
+    id: "sticker-media-explorer",
+    name: "Media Explorer",
+    description: "Log 4 different media types",
+    color: "#6E7DF0",
+    imageSrc: "/stickers/sticker-media-explorer.png",
+    isUnlocked: ({ entries }) => {
+      const types = new Set(
+        Object.values(entries)
+          .filter((e) => Boolean(e.media?.title))
+          .map((e) => e.media!.type)
+      );
+      return types.size >= 4;
+    },
+    getProgress: ({ entries }) => {
+      const types = new Set(
+        Object.values(entries)
+          .filter((e) => Boolean(e.media?.title))
+          .map((e) => e.media!.type)
+      );
+      return `${Math.min(4, types.size)}/4`;
+    },
+  },
+  {
+    id: "sticker-note-keeper",
+    name: "Ink & Paper",
+    description: "Write 3 daily notes",
+    color: "#4A3D31",
+    imageSrc: "/stickers/sticker-note-keeper.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).filter(
+        (e) => Boolean(e.highlightWord?.trim() || e.highlightNote?.trim())
+      ).length >= 3,
+    getProgress: ({ entries }) => {
+      const c = Object.values(entries).filter(
+        (e) => Boolean(e.highlightWord?.trim() || e.highlightNote?.trim())
+      ).length;
+      return `${Math.min(3, c)}/3`;
+    },
+  },
+  {
+    id: "sticker-full-charge",
+    name: "Full Charge",
+    description: "Log a 5/5 Energy battery day",
+    color: "#55B83C",
+    imageSrc: "/stickers/sticker-full-charge.png",
+    isUnlocked: ({ entries }) => Object.values(entries).some((e) => e.energy === 5),
+    getProgress: ({ entries }) =>
+      Object.values(entries).some((e) => e.energy === 5) ? "1/1" : "0/1",
+  },
+  {
+    id: "sticker-focus-streak",
+    name: "Focus Streak",
+    description: "Paint 3 Done days on Focus",
+    color: "#7D4427",
+    imageSrc: "/stickers/sticker-focus-streak.png",
+    isUnlocked: ({ entries }) =>
+      Object.values(entries).filter((e) => e.focus === "done").length >= 3,
+    getProgress: ({ entries }) => {
+      const c = Object.values(entries).filter((e) => e.focus === "done").length;
+      return `${Math.min(3, c)}/3`;
+    },
   },
 ];

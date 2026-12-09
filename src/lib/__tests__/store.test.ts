@@ -151,4 +151,17 @@ describe("useJournalStore hand-painting and erasing", () => {
     expect(useJournalStore.getState().settings.customTrackers).toHaveLength(2);
     expect(useJournalStore.getState().currentPage).toBe("year");
   });
+
+  it("keeps noteStickerId when selected on an empty day before typing a note", () => {
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+
+    store.upsertDayEntry("2026-10-12", { noteStickerId: "sticker-heart-stamp" });
+    expect(useJournalStore.getState().entries["2026-10-12"]?.noteStickerId).toBe(
+      "sticker-heart-stamp"
+    );
+
+    store.upsertDayEntry("2026-10-12", { noteStickerId: undefined });
+    expect(useJournalStore.getState().entries["2026-10-12"]).toBeUndefined();
+  });
 });

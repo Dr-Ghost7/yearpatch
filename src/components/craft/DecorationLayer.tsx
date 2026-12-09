@@ -329,7 +329,14 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
     progress: sticker.getProgress ? sticker.getProgress(ctx) : undefined,
   }));
 
+  const washiWithStatus = WASHI_TAPES.map((tape) => ({
+    ...tape,
+    unlocked: tape.isUnlocked(ctx),
+    progress: tape.getProgress(ctx),
+  }));
+
   const unlockedCount = stickersWithStatus.filter((s) => s.unlocked).length;
+  const unlockedWashiCount = washiWithStatus.filter((w) => w.unlocked).length;
 
   if (collapsed) {
     return (
@@ -370,7 +377,7 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
               tab === "washi" ? "bg-[#2F261E] text-[#FAF5EA]" : "text-[#6B5B4B]",
             ].join(" ")}
           >
-            Washi ({WASHI_TAPES.length})
+            Washi ({unlockedWashiCount}/{WASHI_TAPES.length})
           </button>
         </div>
 
@@ -387,10 +394,11 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
 
       {tab === "washi" ? (
         <HorizontalShelf>
-          {WASHI_TAPES.map((tape) => (
+          {washiWithStatus.map((tape) => (
             <button
               key={tape.id}
               type="button"
+              disabled={!tape.unlocked}
               onClick={() =>
                 addDecoration({
                   pageKey,
@@ -401,10 +409,30 @@ export function DecorationDrawer({ pageKey }: { pageKey: string }) {
                   rotation: Math.round((Math.random() - 0.5) * 14),
                 })
               }
-              className="shrink-0 flex flex-col items-center gap-1 rounded-xl border border-[#E4D9C3] bg-[#FAF5EA] px-2 py-1.5 hover:border-[#B69F83] active:scale-95"
+              title={
+                tape.requiredDays === 0
+                  ? "Starter washi"
+                  : `Unlock at ${tape.requiredDays} logged days`
+              }
+              className={[
+                "shrink-0 w-[112px] flex flex-col items-center gap-1 rounded-xl border px-2 py-1.5 transition relative",
+                tape.unlocked
+                  ? "border-[#E4D9C3] bg-[#FAF5EA] hover:border-[#B69F83] active:scale-95"
+                  : "border-dashed border-[#D8CBB4] bg-[#F4EDE0]/70 opacity-65 cursor-not-allowed",
+              ].join(" ")}
             >
+              {!tape.unlocked && (
+                <span className="absolute top-1 right-1 text-[#8A7865]">
+                  <Lock className="w-2.5 h-2.5" />
+                </span>
+              )}
               <WashiStripGraphic assetId={tape.id} />
-              <span className="text-[10px] font-semibold text-[#5A4C3E]">{tape.name}</span>
+              <span className="text-[10px] font-bold text-[#2F261E] leading-tight">
+                {tape.name}
+              </span>
+              <span className="text-[9px] text-[#766859] leading-tight">
+                {tape.unlocked ? "Tap to stick" : `${tape.requiredDays} days (${tape.progress})`}
+              </span>
             </button>
           ))}
         </HorizontalShelf>

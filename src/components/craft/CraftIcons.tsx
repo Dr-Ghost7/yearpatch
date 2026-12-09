@@ -126,12 +126,27 @@ export function StickerArtwork({
 }) {
   if (imageSrc) {
     return (
-      /* eslint-disable-next-line @next/next/no-img-element */
-      <img
-        src={imageSrc}
-        alt={name ?? "Sticker"}
-        className="w-11 h-11 object-contain drop-shadow-sm pointer-events-none"
-      />
+      <div className="relative w-11 h-11 shrink-0 pointer-events-none">
+        <svg viewBox="0 0 48 48" className="w-full h-full drop-shadow-sm">
+          <circle cx="24" cy="24" r="21" fill="#FFFDF7" stroke="#E0D5BE" strokeWidth="1.5" />
+          <circle
+            cx="24"
+            cy="24"
+            r="17"
+            fill={color}
+            fillOpacity="0.22"
+            stroke={color}
+            strokeWidth="1.5"
+            strokeDasharray="3 2"
+          />
+        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imageSrc}
+          alt={name ?? "Sticker"}
+          className="absolute inset-[15%] w-[70%] h-[70%] object-contain"
+        />
+      </div>
     );
   }
 

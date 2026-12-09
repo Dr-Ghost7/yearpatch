@@ -118,6 +118,7 @@ function isEmptyEntry(entry: DayEntry): boolean {
     !entry.media &&
     !entry.highlightWord &&
     !entry.highlightNote &&
+    !entry.noteStickerId &&
     !hasCustom &&
     !hasCustomStrokes
   );
