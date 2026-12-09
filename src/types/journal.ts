@@ -49,14 +49,15 @@ export interface CustomTrackerOption {
   id: string;
   label: string;
   color: string;
-  symbol: string;
+  pattern?: PatternId;
+  symbol?: string;
 }
 
 export interface CustomTrackerConfig {
   id: string;
   name: string;
   enabled: boolean;
-  options: CustomTrackerOption[]; // 3 to 5 options
+  options: CustomTrackerOption[]; // 2 to 6 options
 }
 
 export interface HandStroke {

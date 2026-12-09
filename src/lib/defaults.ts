@@ -59,39 +59,18 @@ export const MEDIA_OPTIONS: {
   { id: "other", label: "Other", shortLabel: "Other", accent: "#7E7870" },
 ];
 
-export const DEFAULT_CUSTOM_TRACKERS: CustomTrackerConfig[] = [
-  {
-    id: "custom-1",
-    name: "Drinks",
-    enabled: false,
-    options: [
-      { id: "c1-a", label: "Tea", color: "#8AB17D", symbol: "tea" },
-      { id: "c1-b", label: "Coffee", color: "#9C6B4E", symbol: "cup" },
-      { id: "c1-c", label: "Water", color: "#6C8EAD", symbol: "drop" },
-    ],
-  },
-  {
-    id: "custom-2",
-    name: "Creative",
-    enabled: false,
-    options: [
-      { id: "c2-a", label: "Drew", color: "#E07A8B", symbol: "pen" },
-      { id: "c2-b", label: "Wrote", color: "#F4A261", symbol: "note" },
-      { id: "c2-c", label: "Music", color: "#6D597A", symbol: "music" },
-      { id: "c2-d", label: "Rested", color: "#C5B4A0", symbol: "cloud" },
-    ],
-  },
-  {
-    id: "custom-3",
-    name: "Social",
-    enabled: false,
-    options: [
-      { id: "c3-a", label: "Solo", color: "#6C8EAD", symbol: "moon" },
-      { id: "c3-b", label: "Hangout", color: "#F4A261", symbol: "sun" },
-      { id: "c3-c", label: "Event", color: "#E07A8B", symbol: "spark" },
-    ],
-  },
+export const CUSTOM_COLOR_SWATCHES: string[] = [
+  "#E69F00",
+  "#56B4E9",
+  "#009E73",
+  "#CC79A7",
+  "#D55E00",
+  "#0072B2",
+  "#C5B4A0",
+  "#6D597A",
 ];
+
+export const DEFAULT_CUSTOM_TRACKERS: CustomTrackerConfig[] = [];
 
 export function createDefaultSettings(year = new Date().getFullYear()): JournalSettings {
   return {

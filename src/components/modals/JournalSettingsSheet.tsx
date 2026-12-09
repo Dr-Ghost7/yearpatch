@@ -2,7 +2,8 @@
 
 import React, { useRef, useState } from "react";
 import { Download, Eye, Moon, Plus, RotateCcw, Sparkles, Sun, Trash2, Upload, X } from "lucide-react";
-import { PATTERN_OPTIONS } from "@/lib/defaults";
+import { PatternSwatch } from "@/components/craft/PatternOverlay";
+import { CUSTOM_COLOR_SWATCHES, PATTERN_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { OptionalPagesEnabled, PatternId } from "@/types/journal";
 
@@ -25,6 +26,8 @@ export function JournalSettingsSheet({
   const addMood = useJournalStore((s) => s.addMood);
   const removeMood = useJournalStore((s) => s.removeMood);
   const toggleOptionalPage = useJournalStore((s) => s.toggleOptionalPage);
+  const addCustomTracker = useJournalStore((s) => s.addCustomTracker);
+  const removeCustomTracker = useJournalStore((s) => s.removeCustomTracker);
   const updateCustomTracker = useJournalStore((s) => s.updateCustomTracker);
   const exportBackupJson = useJournalStore((s) => s.exportBackupJson);
   const importBackupJson = useJournalStore((s) => s.importBackupJson);
@@ -35,6 +38,7 @@ export function JournalSettingsSheet({
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const [confirmFormat, setConfirmFormat] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [openColorOptionId, setOpenColorOptionId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!open) return null;
@@ -64,7 +68,7 @@ export function JournalSettingsSheet({
     { key: "energy", label: "Energy Battery (1–5)" },
     { key: "focus", label: "Focus / Study" },
     { key: "media", label: "Media & Outings" },
-    { key: "highlights", label: "One-Line Highlights" },
+    { key: "highlights", label: "Notes" },
   ];
 
   return (
@@ -267,60 +271,202 @@ export function JournalSettingsSheet({
           </div>
         </section>
 
-        {/* Custom Trackers (up to 3) */}
+        {/* Custom Categories (max 3, max 6 options each) */}
         <section className="space-y-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A4C3E]">
-            Custom Pages (Up to 3)
-          </h4>
-          <div className="space-y-2">
-            {settings.customTrackers.map((tracker) => (
-              <div
-                key={tracker.id}
-                className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7] p-2.5 space-y-2"
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#5A4C3E]">
+              Custom Categories ({settings.customTrackers.length}/3)
+            </h4>
+            {settings.customTrackers.length < 3 && (
+              <button
+                type="button"
+                onClick={addCustomTracker}
+                className="inline-flex items-center gap-1 rounded-full bg-[#2F261E] px-2.5 py-1 text-[11px] font-bold text-[#FAF5EA] hover:bg-[#43372C] transition"
               >
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={tracker.name}
-                    onChange={(e) =>
-                      updateCustomTracker(tracker.id, { name: e.target.value })
-                    }
-                    className="flex-1 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2 py-1 text-xs font-bold"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateCustomTracker(tracker.id, { enabled: !tracker.enabled })
-                    }
-                    className={[
-                      "rounded-full px-3 py-1 text-[11px] font-bold transition",
-                      tracker.enabled
-                        ? "bg-[#8AB17D] text-[#1F2A1A]"
-                        : "bg-[#EFE6D5] text-[#766859]",
-                    ].join(" ")}
-                  >
-                    {tracker.enabled ? "Enabled" : "Off"}
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {tracker.options.map((opt, idx) => (
-                    <input
-                      key={opt.id}
-                      type="text"
-                      value={opt.label}
-                      onChange={(e) => {
-                        const nextOpts = tracker.options.map((o, i) =>
-                          i === idx ? { ...o, label: e.target.value } : o
-                        );
-                        updateCustomTracker(tracker.id, { options: nextOpts });
-                      }}
-                      className="w-[104px] rounded-md border border-[#E4D9C3] bg-[#FAF5EA] px-2 py-1 text-[11px]"
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
+                <Plus className="w-3 h-3" />
+                Add Category
+              </button>
+            )}
           </div>
+
+          {settings.customTrackers.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#D8CBB4] bg-[#F4EDE0]/50 px-3 py-2.5 text-[11px] text-[#766859]">
+              Make up to 3 custom categories (max 6 options each) with your own colors and patterns.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {settings.customTrackers.map((tracker) => (
+                <div
+                  key={tracker.id}
+                  className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7] p-2.5 space-y-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={tracker.name}
+                      onChange={(e) =>
+                        updateCustomTracker(tracker.id, { name: e.target.value })
+                      }
+                      placeholder="Category name"
+                      aria-label={`Category name for ${tracker.name}`}
+                      className="flex-1 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1 text-xs font-bold text-[#2F261E]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeCustomTracker(tracker.id)}
+                      aria-label={`Remove category ${tracker.name}`}
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-[#9E4F4F] hover:bg-[#FCEAEA] transition shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {tracker.options.map((opt, idx) => {
+                      const pickerOpen = openColorOptionId === opt.id;
+                      const optPattern: PatternId = opt.pattern ?? "solid";
+                      return (
+                        <div key={opt.id} className="space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenColorOptionId(pickerOpen ? null : opt.id)
+                              }
+                              aria-label={`Pick color for ${opt.label || `option ${idx + 1}`}`}
+                              title="Pick color"
+                              className="p-0.5 rounded-md border border-[#CBBBA0] bg-[#FAF5EA] shrink-0"
+                            >
+                              <PatternSwatch
+                                color={opt.color}
+                                pattern={optPattern}
+                                className="w-5 h-5 rounded-[4px] block"
+                              />
+                            </button>
+
+                            <input
+                              type="text"
+                              value={opt.label}
+                              onChange={(e) => {
+                                const nextOpts = tracker.options.map((o, i) =>
+                                  i === idx ? { ...o, label: e.target.value } : o
+                                );
+                                updateCustomTracker(tracker.id, { options: nextOpts });
+                              }}
+                              placeholder={`Option ${idx + 1}`}
+                              className="flex-1 min-w-0 rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2 py-1 text-[11px] font-semibold"
+                            />
+
+                            <select
+                              value={optPattern}
+                              onChange={(e) => {
+                                const nextOpts = tracker.options.map((o, i) =>
+                                  i === idx
+                                    ? { ...o, pattern: e.target.value as PatternId }
+                                    : o
+                                );
+                                updateCustomTracker(tracker.id, { options: nextOpts });
+                              }}
+                              aria-label={`Pattern for ${opt.label || `option ${idx + 1}`}`}
+                              className="rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-1.5 py-1 text-[10px] font-medium shrink-0"
+                            >
+                              {PATTERN_OPTIONS.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.label}
+                                </option>
+                              ))}
+                            </select>
+
+                            {tracker.options.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const nextOpts = tracker.options.filter((_, i) => i !== idx);
+                                  updateCustomTracker(tracker.id, { options: nextOpts });
+                                }}
+                                aria-label={`Remove option ${opt.label}`}
+                                className="w-6 h-6 rounded-full flex items-center justify-center text-[#9E4F4F] hover:bg-[#FCEAEA] transition shrink-0"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          {pickerOpen && (
+                            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E4D9C3] bg-[#FAF5EA] px-2 py-1.5">
+                              {CUSTOM_COLOR_SWATCHES.map((hex) => (
+                                <button
+                                  key={hex}
+                                  type="button"
+                                  onClick={() => {
+                                    const nextOpts = tracker.options.map((o, i) =>
+                                      i === idx ? { ...o, color: hex } : o
+                                    );
+                                    updateCustomTracker(tracker.id, { options: nextOpts });
+                                  }}
+                                  aria-label={`Select color ${hex}`}
+                                  style={{ backgroundColor: hex }}
+                                  className={[
+                                    "w-5 h-5 rounded-full border transition",
+                                    opt.color.toLowerCase() === hex.toLowerCase()
+                                      ? "border-[#2F261E] ring-2 ring-[#2F261E]/30 scale-105"
+                                      : "border-[#8D7B68]/40",
+                                  ].join(" ")}
+                                />
+                              ))}
+                              <label className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-[#5A4C3E] cursor-pointer">
+                                Custom
+                                <input
+                                  type="color"
+                                  value={opt.color}
+                                  onChange={(e) => {
+                                    const nextOpts = tracker.options.map((o, i) =>
+                                      i === idx ? { ...o, color: e.target.value } : o
+                                    );
+                                    updateCustomTracker(tracker.id, { options: nextOpts });
+                                  }}
+                                  aria-label={`Custom hex color for ${opt.label}`}
+                                  className="w-5 h-5 rounded cursor-pointer border border-[#D8CBB4] bg-transparent p-0"
+                                />
+                              </label>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {tracker.options.length < 6 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextIdx = tracker.options.length;
+                        const nextColor =
+                          CUSTOM_COLOR_SWATCHES[nextIdx % CUSTOM_COLOR_SWATCHES.length];
+                        const nextPattern =
+                          PATTERN_OPTIONS[nextIdx % PATTERN_OPTIONS.length].id;
+                        updateCustomTracker(tracker.id, {
+                          options: [
+                            ...tracker.options,
+                            {
+                              id: `${tracker.id}-opt-${Date.now().toString(36)}`,
+                              label: `Option ${nextIdx + 1}`,
+                              color: nextColor,
+                              pattern: nextPattern,
+                            },
+                          ],
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#C7B79D] px-2.5 py-1 text-[11px] font-bold text-[#5A4C3E] hover:bg-[#EFE6D5] transition"
+                    >
+                      <Plus className="w-3 h-3" />
+                      Add Option ({tracker.options.length}/6)
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* JSON Export / Import */}

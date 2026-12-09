@@ -2,11 +2,13 @@
 
 import React from "react";
 import { Eraser, PenLine } from "lucide-react";
+import { PatternSwatch } from "@/components/craft/PatternOverlay";
 import { ERASER_BRUSH_ID } from "@/components/craft/useHandPainter";
 import { useJournalStore } from "@/store/useJournalStore";
 
 export function MoodBrushPalette() {
   const moods = useJournalStore((s) => s.settings.moods);
+  const patternMode = useJournalStore((s) => s.settings.patternAccessibilityMode);
   const activeBrushMoodId = useJournalStore((s) => s.activeBrushMoodId);
   const setActiveBrushMoodId = useJournalStore((s) => s.setActiveBrushMoodId);
 
@@ -73,8 +75,9 @@ export function MoodBrushPalette() {
                   : "font-medium text-[#4D3F32] hover:bg-[#F3EBD9]",
               ].join(" ")}
             >
-              <span
-                style={{ backgroundColor: mood.color }}
+              <PatternSwatch
+                color={mood.color}
+                pattern={patternMode ? mood.pattern : "solid"}
                 className="w-3 h-3 rounded-[3px] shrink-0"
               />
               <span className="truncate">{mood.label}</span>

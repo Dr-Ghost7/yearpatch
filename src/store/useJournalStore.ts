@@ -1,7 +1,13 @@
 "use client";
 
 import { create } from "zustand";
-import { createDefaultSettings, createStarterSampleEntries, DEFAULT_DECORATIONS } from "@/lib/defaults";
+import {
+  createDefaultSettings,
+  createStarterSampleEntries,
+  CUSTOM_COLOR_SWATCHES,
+  DEFAULT_DECORATIONS,
+  PATTERN_OPTIONS,
+} from "@/lib/defaults";
 import { getLocalTodayKey, seedFromDateKey } from "@/lib/dateGrid";
 import {
   formatJournalIndexedDB,
@@ -65,6 +71,8 @@ interface JournalStoreState {
   addMood: (mood: MoodOption) => void;
   removeMood: (moodId: string) => void;
   toggleOptionalPage: (key: keyof OptionalPagesEnabled) => void;
+  addCustomTracker: () => void;
+  removeCustomTracker: (trackerId: string) => void;
   updateCustomTracker: (trackerId: string, patch: Partial<CustomTrackerConfig>) => void;
 
   addDecoration: (decoration: Omit<PlacedDecoration, "id">) => void;
@@ -429,12 +437,68 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
     schedulePersist(get());
   },
 
+  addCustomTracker: () => {
+    set((s) => {
+      if (s.settings.customTrackers.length >= 3) return s;
+      const usedIds = new Set(s.settings.customTrackers.map((t) => t.id));
+      const slotId =
+        (["custom-1", "custom-2", "custom-3"] as const).find((id) => !usedIds.has(id)) ??
+        `custom-${Date.now().toString(36)}`;
+      const index = s.settings.customTrackers.length;
+      const cA = CUSTOM_COLOR_SWATCHES[(index * 2) % CUSTOM_COLOR_SWATCHES.length];
+      const cB = CUSTOM_COLOR_SWATCHES[(index * 2 + 1) % CUSTOM_COLOR_SWATCHES.length];
+      const newTracker: CustomTrackerConfig = {
+        id: slotId,
+        name: `Category ${index + 1}`,
+        enabled: true,
+        options: [
+          {
+            id: `${slotId}-opt-1`,
+            label: "Option 1",
+            color: cA,
+            pattern: PATTERN_OPTIONS[0].id,
+          },
+          {
+            id: `${slotId}-opt-2`,
+            label: "Option 2",
+            color: cB,
+            pattern: PATTERN_OPTIONS[1].id,
+          },
+        ],
+      };
+      return {
+        settings: {
+          ...s.settings,
+          customTrackers: [...s.settings.customTrackers, newTracker],
+        },
+      };
+    });
+    schedulePersist(get());
+  },
+
+  removeCustomTracker: (trackerId) => {
+    set((s) => ({
+      currentPage: s.currentPage === trackerId ? "year" : s.currentPage,
+      settings: {
+        ...s.settings,
+        customTrackers: s.settings.customTrackers.filter((t) => t.id !== trackerId),
+      },
+    }));
+    schedulePersist(get());
+  },
+
   updateCustomTracker: (trackerId, patch) => {
     set((s) => ({
       settings: {
         ...s.settings,
         customTrackers: s.settings.customTrackers.map((t) =>
-          t.id === trackerId ? { ...t, ...patch } : t
+          t.id === trackerId
+            ? {
+                ...t,
+                ...patch,
+                options: patch.options ? patch.options.slice(0, 6) : t.options.slice(0, 6),
+              }
+            : t
         ),
       },
     }));

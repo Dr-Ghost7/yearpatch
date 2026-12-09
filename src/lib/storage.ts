@@ -1,14 +1,57 @@
 import {
   createDefaultSettings,
+  CUSTOM_COLOR_SWATCHES,
+  PATTERN_OPTIONS,
 } from "@/lib/defaults";
 import { isValidDateKey, seedFromDateKey } from "@/lib/dateGrid";
 import type {
+  CustomTrackerConfig,
+  CustomTrackerOption,
   DateKey,
   DayEntry,
   JournalExportPayload,
   JournalSettings,
+  PatternId,
   PlacedDecoration,
 } from "@/types/journal";
+
+const VALID_PATTERN_IDS = new Set<PatternId>(PATTERN_OPTIONS.map((p) => p.id));
+
+function sanitizeCustomTrackers(rawList: unknown): CustomTrackerConfig[] {
+  if (!Array.isArray(rawList)) return [];
+  return rawList
+    .filter((t): t is CustomTrackerConfig => Boolean(t && typeof t === "object"))
+    .slice(0, 3)
+    .map((t, tIdx) => {
+      const options: CustomTrackerOption[] = Array.isArray(t.options)
+        ? t.options
+            .filter((o): o is CustomTrackerOption => Boolean(o && typeof o === "object"))
+            .slice(0, 6)
+            .map((o, oIdx) => ({
+              id: typeof o.id === "string" && o.id ? o.id : `opt-${tIdx}-${oIdx}`,
+              label: typeof o.label === "string" ? o.label : `Option ${oIdx + 1}`,
+              color:
+                typeof o.color === "string" && o.color
+                  ? o.color
+                  : CUSTOM_COLOR_SWATCHES[oIdx % CUSTOM_COLOR_SWATCHES.length],
+              pattern:
+                o.pattern && VALID_PATTERN_IDS.has(o.pattern)
+                  ? o.pattern
+                  : PATTERN_OPTIONS[oIdx % PATTERN_OPTIONS.length].id,
+            }))
+        : [];
+
+      return {
+        id:
+          t.id === "custom-1" || t.id === "custom-2" || t.id === "custom-3"
+            ? t.id
+            : (`custom-${tIdx + 1}` as CustomTrackerConfig["id"]),
+        name: typeof t.name === "string" && t.name.trim() ? t.name : `Category ${tIdx + 1}`,
+        enabled: Boolean(t.enabled),
+        options,
+      };
+    });
+}
 
 const DB_NAME = "yearpatch-journal";
 const DB_VERSION = 1;
@@ -61,7 +104,25 @@ export async function loadJournalFromIndexedDB(): Promise<PersistedJournalState>
     });
 
     if (saved && saved.initialized) {
-      return saved;
+      const legacyDefaultNames = new Set(["Drinks", "Creative", "Social"]);
+      const cleanedTrackers = sanitizeCustomTrackers(saved.settings.customTrackers).filter(
+        (t) => {
+          const isUnusedLegacyDefault =
+            !t.enabled &&
+            legacyDefaultNames.has(t.name) &&
+            !Object.values(saved.entries ?? {}).some(
+              (e) => Boolean(e.custom?.[t.id]) || Boolean(e.customStrokes?.[t.id]?.length)
+            );
+          return !isUnusedLegacyDefault;
+        }
+      );
+      return {
+        ...saved,
+        settings: {
+          ...saved.settings,
+          customTrackers: cleanedTrackers,
+        },
+      };
     }
 
     const starter: PersistedJournalState = {
@@ -208,7 +269,7 @@ export function parseAndValidateJournalImport(
           }
         : defaults.optionalPages,
     customTrackers: Array.isArray(rawSettings.customTrackers)
-      ? (rawSettings.customTrackers as JournalSettings["customTrackers"]).slice(0, 3)
+      ? sanitizeCustomTrackers(rawSettings.customTrackers)
       : defaults.customTrackers,
   };
 

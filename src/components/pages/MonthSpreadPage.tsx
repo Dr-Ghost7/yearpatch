@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Sticker } from "lucide-react";
+import React, { useMemo } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MediaTypeIcon } from "@/components/craft/CraftIcons";
-import { DecorationDrawer, DecorationLayer } from "@/components/craft/DecorationLayer";
 import { MoodBrushPalette } from "@/components/craft/MoodBrushPalette";
 import { ScribbleBlock } from "@/components/craft/ScribbleBlock";
 import { useHandPainter } from "@/components/craft/useHandPainter";
@@ -28,14 +27,9 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
   const justScribbledDates = useJournalStore((s) => s.justScribbledDates);
 
-  const [decorateMode, setDecorateMode] = useState(false);
-
-  const { liveStroke, bindPointerHandlers } = useHandPainter(
-    decorateMode ? null : activeBrushMoodId
-  );
+  const { liveStroke, bindPointerHandlers } = useHandPainter(activeBrushMoodId);
 
   const todayKey = getLocalTodayKey();
-  const pageKey = `month-${settings.activeYear}-${String(activeMonth).padStart(2, "0")}`;
 
   const weeks = useMemo(
     () => buildMonthCalendarWeeks(settings.activeYear, activeMonth, true),
@@ -58,44 +52,26 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className={embedded ? "relative pb-4 space-y-2" : "relative px-3 py-2.5 pb-5 space-y-2.5"}>
-      <DecorationLayer pageKey={pageKey} decorateMode={decorateMode} />
-
       {/* Month Header */}
-      <div className="relative z-10 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
-            aria-label="Previous month"
-            className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none min-w-[116px] text-center">
-            {MONTH_NAMES[activeMonth - 1]}
-          </h2>
-          <button
-            type="button"
-            onClick={() => setActiveMonth(activeMonth === 12 ? 1 : activeMonth + 1)}
-            aria-label="Next month"
-            className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-
+      <div className="relative z-10 flex items-center justify-center gap-1">
         <button
           type="button"
-          onClick={() => setDecorateMode((v) => !v)}
-          className={[
-            "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition",
-            decorateMode
-              ? "bg-[#C85A32] text-[#FAF5EA]"
-              : "text-[#6B5B4B] hover:bg-[#EFE6D5]",
-          ].join(" ")}
+          onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
+          aria-label="Previous month"
+          className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
         >
-          <Sticker className="w-3.5 h-3.5" />
-          {decorateMode ? "Done" : "Stickers"}
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none min-w-[116px] text-center">
+          {MONTH_NAMES[activeMonth - 1]}
+        </h2>
+        <button
+          type="button"
+          onClick={() => setActiveMonth(activeMonth === 12 ? 1 : activeMonth + 1)}
+          aria-label="Next month"
+          className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
+        >
+          <ChevronRight className="w-4 h-4" />
         </button>
       </div>
 
@@ -132,7 +108,7 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
         {...bindPointerHandlers}
         className={[
           "relative z-10 select-none pt-1",
-          !decorateMode && activeBrushMoodId ? "touch-none cursor-crosshair" : "",
+          activeBrushMoodId ? "touch-none cursor-crosshair" : "",
         ].join(" ")}
       >
         <div className="grid grid-cols-7 gap-1 mb-1">
@@ -183,7 +159,7 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
                         settings.optionalPages.energy || settings.optionalPages.focus
                       }
                       onClick={() => {
-                        if (!decorateMode && activeBrushMoodId) return;
+                        if (activeBrushMoodId) return;
                         openDaySheet(cell.dateKey);
                       }}
                     />
@@ -214,12 +190,6 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
           </span>
         )}
       </div>
-
-      {decorateMode && (
-        <div className="sticky bottom-2 z-30">
-          <DecorationDrawer pageKey={pageKey} />
-        </div>
-      )}
     </div>
   );
 }

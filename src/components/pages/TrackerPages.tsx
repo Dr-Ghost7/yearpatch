@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Eraser, PenLine, X } from "lucide-react";
 import { BatteryFillIcon } from "@/components/craft/CraftIcons";
 import { InteractiveBattery } from "@/components/craft/InteractiveBattery";
+import { PatternOverlay, PatternSwatch } from "@/components/craft/PatternOverlay";
 import { ERASER_BRUSH_ID, useHandPainter } from "@/components/craft/useHandPainter";
 import {
   buildMonthCalendarWeeks,
@@ -15,12 +16,20 @@ import {
   parseDateKey,
 } from "@/lib/dateGrid";
 import { useJournalStore } from "@/store/useJournalStore";
-import type { CustomTrackerConfig, DateKey, DayEntry, EnergyLevel, HandStroke } from "@/types/journal";
+import type {
+  CustomTrackerConfig,
+  DateKey,
+  DayEntry,
+  EnergyLevel,
+  HandStroke,
+  PatternId,
+} from "@/types/journal";
 
 interface TrackerOptionItem {
   id: string;
   label: string;
   color: string;
+  pattern?: PatternId;
 }
 
 const ENERGY_COLORS: Record<EnergyLevel, string> = {
@@ -47,7 +56,10 @@ function TrackerCell({
   dayNumber,
   strokes,
   fallbackColor,
+  fallbackOptionId,
   optionColorMap,
+  optionPatternMap,
+  patternMode,
   liveStroke,
   isToday,
   compact,
@@ -57,7 +69,10 @@ function TrackerCell({
   dayNumber?: number;
   strokes?: HandStroke[];
   fallbackColor?: string;
+  fallbackOptionId?: string;
   optionColorMap: Map<string, string>;
+  optionPatternMap: Map<string, PatternId>;
+  patternMode: boolean;
   liveStroke?: HandStroke;
   isToday: boolean;
   compact: boolean;
@@ -66,6 +81,12 @@ function TrackerCell({
   const allStrokes = liveStroke ? [...(strokes ?? []), liveStroke] : strokes ?? [];
   const hasStrokes = allStrokes.length > 0;
   const hasPaint = hasStrokes || Boolean(fallbackColor);
+  const activeOptionId =
+    liveStroke?.moodId ??
+    (allStrokes.length > 0 ? allStrokes[allStrokes.length - 1]?.moodId : fallbackOptionId);
+  const activePattern: PatternId =
+    (activeOptionId ? optionPatternMap.get(activeOptionId) : undefined) ?? "solid";
+  const patternUid = `tpat-${dateKey}-${compact ? "c" : "m"}`;
 
   return (
     <button
@@ -112,6 +133,9 @@ function TrackerCell({
                 fillOpacity="0.85"
               />
             )
+          )}
+          {patternMode && activePattern !== "solid" && (
+            <PatternOverlay pattern={activePattern} uniqueId={patternUid} />
           )}
         </svg>
       )}
@@ -172,6 +196,10 @@ function PaintableTrackerPage({
   const todayKey = getLocalTodayKey();
   const optionColorMap = useMemo(
     () => new Map(options.map((o) => [o.id, o.color])),
+    [options]
+  );
+  const optionPatternMap = useMemo(
+    () => new Map(options.map((o) => [o.id, o.pattern ?? "solid"])),
     [options]
   );
 
@@ -272,8 +300,13 @@ function PaintableTrackerPage({
                     : "font-medium text-[#4D3F32] hover:bg-[#F3EBD9]",
                 ].join(" ")}
               >
-                <span
-                  style={{ backgroundColor: opt.color }}
+                <PatternSwatch
+                  color={opt.color}
+                  pattern={
+                    settings.patternAccessibilityMode
+                      ? opt.pattern ?? "solid"
+                      : "solid"
+                  }
                   className="w-3 h-3 rounded-[3px] shrink-0"
                 />
                 <span>{opt.label}</span>
@@ -334,7 +367,10 @@ function PaintableTrackerPage({
                         dayNumber={cell.dayNumber}
                         strokes={entry?.customStrokes?.[trackerId]}
                         fallbackColor={fallbackColor}
+                        fallbackOptionId={valId}
                         optionColorMap={optionColorMap}
+                        optionPatternMap={optionPatternMap}
+                        patternMode={settings.patternAccessibilityMode}
                         liveStroke={
                           liveStroke?.dateKey === cell.dateKey
                             ? liveStroke.stroke
@@ -401,7 +437,10 @@ function PaintableTrackerPage({
                         dateKey={dateKey}
                         strokes={entry?.customStrokes?.[trackerId]}
                         fallbackColor={fallbackColor}
+                        fallbackOptionId={valId}
                         optionColorMap={optionColorMap}
+                        optionPatternMap={optionPatternMap}
+                        patternMode={settings.patternAccessibilityMode}
                         liveStroke={
                           liveStroke?.dateKey === dateKey
                             ? liveStroke.stroke
@@ -427,9 +466,9 @@ function PaintableTrackerPage({
 }
 
 const FOCUS_OPTIONS: TrackerOptionItem[] = [
-  { id: "done", label: "Done", color: "#5B8E7D" },
-  { id: "partly", label: "Partly", color: "#E49A5A" },
-  { id: "rest", label: "Not today", color: "#B8A99A" },
+  { id: "done", label: "Done", color: "#5B8E7D", pattern: "dots" },
+  { id: "partly", label: "Partly", color: "#E49A5A", pattern: "diagonal" },
+  { id: "rest", label: "Not today", color: "#B8A99A", pattern: "waves" },
 ];
 
 /**

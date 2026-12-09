@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Trash2, X } from "lucide-react";
 import { WeatherIcon } from "@/components/craft/CraftIcons";
 import { InteractiveBattery } from "@/components/craft/InteractiveBattery";
 import { MediaEditorFields } from "@/components/craft/MediaEditorFields";
+import { PatternSwatch } from "@/components/craft/PatternOverlay";
 import {
   addDaysToDateKey,
   getWeekdayIndex,
@@ -297,9 +298,14 @@ export function DayEntrySheet() {
                             : "border-[#DDD0B8] bg-[#FFFDF7]/80",
                         ].join(" ")}
                       >
-                        <span
-                          style={{ backgroundColor: opt.color }}
-                          className="w-3 h-3 rounded-full"
+                        <PatternSwatch
+                          color={opt.color}
+                          pattern={
+                            settings.patternAccessibilityMode
+                              ? opt.pattern ?? "solid"
+                              : "solid"
+                          }
+                          className="w-3 h-3 rounded-full shrink-0"
                         />
                         {opt.label}
                       </button>

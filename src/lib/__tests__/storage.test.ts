@@ -116,5 +116,37 @@ describe("journal JSON import/export and IndexedDB persistence", () => {
     const loaded = await loadJournalFromIndexedDB();
     expect(loaded.settings.title).toBe("Test Sketchbook");
     expect(loaded.entries["2026-06-01"]?.moodId).toBe("radiant");
+    expect(loaded.settings.customTrackers).toEqual([]);
+  });
+
+  it("clamps imported custom categories to max 3 and options to max 6", () => {
+    const baseSettings = createDefaultSettings(2026);
+    const payloadJson = JSON.stringify({
+      schemaVersion: 1,
+      exportedAt: "2026-01-01T00:00:00Z",
+      settings: {
+        ...baseSettings,
+        customTrackers: Array.from({ length: 5 }, (_, tIdx) => ({
+          id: `custom-${tIdx + 1}`,
+          name: `Cat ${tIdx + 1}`,
+          enabled: true,
+          options: Array.from({ length: 9 }, (_, oIdx) => ({
+            id: `o-${tIdx}-${oIdx}`,
+            label: `Opt ${oIdx + 1}`,
+            color: "#009E73",
+          })),
+        })),
+      },
+      entries: {},
+      decorations: [],
+    });
+
+    const res = parseAndValidateJournalImport(payloadJson);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.payload.settings.customTrackers).toHaveLength(3);
+      expect(res.payload.settings.customTrackers[0]?.options).toHaveLength(6);
+      expect(res.payload.settings.customTrackers[0]?.options[0]?.pattern).toBeDefined();
+    }
   });
 });

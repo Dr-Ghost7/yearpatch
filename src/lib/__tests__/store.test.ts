@@ -120,4 +120,35 @@ describe("useJournalStore hand-painting and erasing", () => {
     useJournalStore.getState().removeMood(useJournalStore.getState().settings.moods[0]!.id);
     expect(useJournalStore.getState().settings.moods).toHaveLength(2);
   });
+
+  it("creates up to 3 custom categories with up to 6 color/pattern options each", () => {
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+    expect(useJournalStore.getState().settings.customTrackers).toHaveLength(0);
+
+    store.addCustomTracker();
+    store.addCustomTracker();
+    store.addCustomTracker();
+    store.addCustomTracker();
+    expect(useJournalStore.getState().settings.customTrackers).toHaveLength(3);
+
+    const first = useJournalStore.getState().settings.customTrackers[0]!;
+    expect(first.enabled).toBe(true);
+    expect(first.options).toHaveLength(2);
+
+    store.updateCustomTracker(first.id, {
+      options: Array.from({ length: 8 }, (_, idx) => ({
+        id: `opt-${idx}`,
+        label: `Choice ${idx + 1}`,
+        color: "#0072B2",
+        pattern: "dots" as const,
+      })),
+    });
+    expect(useJournalStore.getState().settings.customTrackers[0]?.options).toHaveLength(6);
+
+    store.setPage(first.id as "custom-1");
+    store.removeCustomTracker(first.id);
+    expect(useJournalStore.getState().settings.customTrackers).toHaveLength(2);
+    expect(useJournalStore.getState().currentPage).toBe("year");
+  });
 });

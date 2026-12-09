@@ -2,7 +2,8 @@
 
 import React, { useMemo } from "react";
 import { MediaTypeIcon, WeatherIcon } from "@/components/craft/CraftIcons";
-import type { DayEntry, HandStroke, MoodOption, PatternId } from "@/types/journal";
+import { PatternOverlay } from "@/components/craft/PatternOverlay";
+import type { DayEntry, HandStroke, MoodOption } from "@/types/journal";
 
 function buildScribblePath(seed: number): string {
   const j = (offset: number) =>
@@ -32,69 +33,6 @@ function pointsToSvgPath(points: [number, number][]): string {
   return points
     .map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`)
     .join(" ");
-}
-
-function PatternOverlay({
-  pattern,
-  uniqueId,
-}: {
-  pattern: PatternId;
-  uniqueId: string;
-}) {
-  if (pattern === "solid") return null;
-
-  return (
-    <>
-      <defs>
-        {pattern === "dots" && (
-          <pattern id={uniqueId} width="8" height="8" patternUnits="userSpaceOnUse">
-            <circle cx="3" cy="3" r="1.4" fill="rgba(47,38,30,0.34)" />
-          </pattern>
-        )}
-        {pattern === "diagonal" && (
-          <pattern
-            id={uniqueId}
-            width="7"
-            height="7"
-            patternTransform="rotate(35)"
-            patternUnits="userSpaceOnUse"
-          >
-            <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(47,38,30,0.32)" strokeWidth="1.8" />
-          </pattern>
-        )}
-        {pattern === "crosshatch" && (
-          <pattern id={uniqueId} width="8" height="8" patternUnits="userSpaceOnUse">
-            <path
-              d="M0 0 L8 8 M8 0 L0 8"
-              stroke="rgba(47,38,30,0.28)"
-              strokeWidth="1.15"
-            />
-          </pattern>
-        )}
-        {pattern === "waves" && (
-          <pattern id={uniqueId} width="12" height="8" patternUnits="userSpaceOnUse">
-            <path
-              d="M0 4 Q 3 1, 6 4 T 12 4"
-              fill="none"
-              stroke="rgba(47,38,30,0.34)"
-              strokeWidth="1.35"
-            />
-          </pattern>
-        )}
-        {pattern === "grid" && (
-          <pattern id={uniqueId} width="8" height="8" patternUnits="userSpaceOnUse">
-            <path
-              d="M 8 0 L 0 0 0 8"
-              fill="none"
-              stroke="rgba(47,38,30,0.3)"
-              strokeWidth="1.1"
-            />
-          </pattern>
-        )}
-      </defs>
-      <rect x="2" y="2" width="32" height="32" rx="4" fill={`url(#${uniqueId})`} />
-    </>
-  );
 }
 
 interface ScribbleBlockProps {
