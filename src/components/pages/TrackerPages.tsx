@@ -475,6 +475,12 @@ export function EnergyPage() {
 
   const [viewMode, setViewMode] = useState<"month" | "year">("month");
   const [batteryPopupDate, setBatteryPopupDate] = useState<DateKey | null>(null);
+  const [draftEnergy, setDraftEnergy] = useState<EnergyLevel | undefined>(undefined);
+
+  const openBatteryPopup = (dateKey: DateKey) => {
+    setDraftEnergy(entries[dateKey]?.energy);
+    setBatteryPopupDate(dateKey);
+  };
 
   const weeks = useMemo(
     () => buildMonthCalendarWeeks(settings.activeYear, activeMonth, true),
@@ -559,7 +565,7 @@ export function EnergyPage() {
                     <button
                       key={cell.dateKey}
                       type="button"
-                      onClick={() => setBatteryPopupDate(cell.dateKey!)}
+                      onClick={() => openBatteryPopup(cell.dateKey!)}
                       aria-label={`${cell.dateKey}${energy ? `, energy ${energy} of 5` : ", empty battery"}`}
                       className={[
                         "aspect-square rounded-[4px] border flex flex-col items-center justify-center gap-0.5 transition active:scale-95",
@@ -621,7 +627,7 @@ export function EnergyPage() {
                     <button
                       key={dateKey}
                       type="button"
-                      onClick={() => setBatteryPopupDate(dateKey)}
+                      onClick={() => openBatteryPopup(dateKey)}
                       aria-label={`${dateKey}${energy ? `, energy ${energy} of 5` : ""}`}
                       style={{
                         backgroundColor: energy ? ENERGY_COLORS[energy] : undefined,
@@ -674,13 +680,13 @@ export function EnergyPage() {
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <DayLockStatus dateKey={batteryPopupDate} />
+              {batteryPopupDate !== todayKey && <DayLockStatus dateKey={batteryPopupDate} />}
             </div>
 
             <InteractiveBattery
-              value={popupEnergy}
+              value={batteryPopupDate === todayKey ? draftEnergy : popupEnergy}
               disabled={batteryPopupDate !== todayKey}
-              onChange={(next) => upsertDayEntry(batteryPopupDate, { energy: next })}
+              onChange={(next) => setDraftEnergy(next)}
               size="lg"
             />
 
@@ -688,7 +694,7 @@ export function EnergyPage() {
               {batteryPopupDate === todayKey ? (
                 <button
                   type="button"
-                  onClick={() => upsertDayEntry(batteryPopupDate, { energy: undefined })}
+                  onClick={() => setDraftEnergy(undefined)}
                   className="text-xs font-semibold text-[#9E4F4F]"
                 >
                   Empty
@@ -698,7 +704,12 @@ export function EnergyPage() {
               )}
               <button
                 type="button"
-                onClick={() => setBatteryPopupDate(null)}
+                onClick={() => {
+                  if (batteryPopupDate === todayKey) {
+                    upsertDayEntry(batteryPopupDate, { energy: draftEnergy });
+                  }
+                  setBatteryPopupDate(null);
+                }}
                 className="rounded-xl bg-[#2F261E] px-4 py-1.5 text-xs font-bold text-[#FAF5EA]"
               >
                 Done
