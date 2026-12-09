@@ -192,7 +192,7 @@ describe("useJournalStore hand-painting and erasing", () => {
     store.upsertDayEntry(dec8, { weather: "sunny", energy: 5 });
     store.setTrackerValue(dec8, "focus", "done");
     store.paintMoodOnDate(dec10, "calm");
-    store.upsertDayEntry(dec10, { highlightNote: "Future cheat" });
+    store.upsertDayEntry(dec10, { highlightNote: "Future note" });
 
     expect(useJournalStore.getState().entries[dec8]).toBeUndefined();
     expect(useJournalStore.getState().entries[dec10]).toBeUndefined();
