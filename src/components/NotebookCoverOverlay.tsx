@@ -119,6 +119,7 @@ const DOODLE_INKS = [
   { id: "terracotta", label: "Coral", light: "#C85A32", dark: "#F4A261" },
   { id: "sage", label: "Sage", light: "#5B8E7D", dark: "#8AB17D" },
   { id: "rose", label: "Rose", light: "#C95D84", dark: "#E07A8B" },
+  { id: "blue", label: "Blue", light: "#3E7CB1", dark: "#79B4E6" },
 ] as const;
 
 function pointsToSvgPath(points: [number, number][]): string {
