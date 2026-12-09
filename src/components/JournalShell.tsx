@@ -28,7 +28,7 @@ import {
 import { WeatherPage } from "@/components/pages/WeatherPage";
 import { YearGridPage } from "@/components/pages/YearGridPage";
 import { getMsUntilLocalMidnight } from "@/lib/dateGrid";
-import { useJournalStore } from "@/store/useJournalStore";
+import { flushPendingPersist, useJournalStore } from "@/store/useJournalStore";
 import type { PageId } from "@/types/journal";
 
 interface PageTab {
@@ -77,15 +77,21 @@ export function JournalShell() {
     syncClock();
     const interval = setInterval(refreshTodayKey, 30_000);
     const onVisibility = () => {
-      if (document.visibilityState === "visible") syncClock();
+      if (document.visibilityState === "visible") {
+        syncClock();
+      } else {
+        flushPendingPersist();
+      }
     };
     window.addEventListener("focus", syncClock);
+    window.addEventListener("pagehide", flushPendingPersist);
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       if (midnightTimer) clearTimeout(midnightTimer);
       clearInterval(interval);
       window.removeEventListener("focus", syncClock);
+      window.removeEventListener("pagehide", flushPendingPersist);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [refreshTodayKey]);

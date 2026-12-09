@@ -11,6 +11,7 @@ import {
   formatJournalIndexedDB,
   loadJournalFromIndexedDB,
   parseAndValidateJournalImport,
+  requestPersistentStorage,
   saveJournalToIndexedDB,
   serializeJournalExport,
 } from "@/lib/storage";
@@ -93,6 +94,7 @@ function schedulePersist(state: JournalStoreState) {
   if (!state.hydrated) return;
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
+    persistTimer = null;
     void saveJournalToIndexedDB({
       settings: state.settings,
       entries: state.entries,
@@ -100,6 +102,23 @@ function schedulePersist(state: JournalStoreState) {
       initialized: true,
     });
   }, 150);
+}
+
+/**
+ * Immediately writes any pending debounced edit to IndexedDB before tab close/backgrounding.
+ */
+export function flushPendingPersist() {
+  if (!persistTimer) return;
+  clearTimeout(persistTimer);
+  persistTimer = null;
+  const state = useJournalStore.getState();
+  if (!state.hydrated) return;
+  void saveJournalToIndexedDB({
+    settings: state.settings,
+    entries: state.entries,
+    decorations: state.decorations,
+    initialized: true,
+  });
 }
 
 function isEmptyEntry(entry: DayEntry): boolean {
@@ -144,15 +163,27 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   hydrate: async () => {
     if (get().hydrated) return;
     const latestToday = getLocalTodayKey();
+    const latestYear = Number(latestToday.slice(0, 4));
+    const latestMonth = Number(latestToday.slice(5, 7)) || 1;
+    void requestPersistentStorage();
     try {
       const loaded = await loadJournalFromIndexedDB();
+      const yearChanged =
+        Number.isFinite(latestYear) && loaded.settings.activeYear !== latestYear;
+      const syncedSettings = yearChanged
+        ? { ...loaded.settings, activeYear: latestYear }
+        : loaded.settings;
       set({
         hydrated: true,
         todayKey: latestToday,
-        settings: loaded.settings,
+        activeMonth: yearChanged ? latestMonth : get().activeMonth,
+        settings: syncedSettings,
         entries: loaded.entries,
         decorations: loaded.decorations,
       });
+      if (yearChanged) {
+        schedulePersist(get());
+      }
     } catch {
       set({ hydrated: true, todayKey: latestToday });
     }
@@ -161,12 +192,14 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   refreshTodayKey: () => {
     const nextToday = getLocalTodayKey();
     const state = get();
-    if (nextToday === state.todayKey) return;
     const nextYear = Number(nextToday.slice(0, 4));
+    const nextMonth = Number(nextToday.slice(5, 7)) || 1;
     const yearChanged =
       Number.isFinite(nextYear) && nextYear !== state.settings.activeYear;
+    if (nextToday === state.todayKey && !yearChanged) return;
     set({
       todayKey: nextToday,
+      activeMonth: yearChanged ? nextMonth : state.activeMonth,
       settings: yearChanged
         ? { ...state.settings, activeYear: nextYear }
         : state.settings,

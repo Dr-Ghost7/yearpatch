@@ -1,7 +1,5 @@
 import type {
   CustomTrackerConfig,
-  DateKey,
-  DayEntry,
   JournalSettings,
   MediaType,
   MoodOption,
@@ -9,7 +7,6 @@ import type {
   PlacedDecoration,
   WeatherId,
 } from "@/types/journal";
-import { addDaysToDateKey, getLocalTodayKey, seedFromDateKey } from "@/lib/dateGrid";
 
 export const DEFAULT_MOODS: MoodOption[] = [
   { id: "radiant", label: "Happy", color: "#F4A261", pattern: "dots" },
@@ -95,70 +92,3 @@ export function createDefaultSettings(year = new Date().getFullYear()): JournalS
 }
 
 export const DEFAULT_DECORATIONS: PlacedDecoration[] = [];
-
-/**
- * Creates a small sample of entries around today so the app isn't completely empty on first load.
- */
-export function createStarterSampleEntries(
-  todayKey: DateKey = getLocalTodayKey()
-): Record<DateKey, DayEntry> {
-  const sampleMoods = ["radiant", "calm", "cozy", "calm", "pensive", "radiant", "tired"];
-  const sampleWeathers: WeatherId[] = [
-    "sunny",
-    "cloudy",
-    "rain",
-    "sunny",
-    "cold",
-    "sunny",
-    "humid",
-  ];
-  const sampleMedia: Array<{ type: MediaType; title: string; rating: 1 | 2 | 3 | 4 | 5 }> = [
-    { type: "anime", title: "Frieren", rating: 5 },
-    { type: "book", title: "Before the Coffee Gets Cold", rating: 4 },
-    { type: "game", title: "Stardew Valley", rating: 5 },
-    { type: "movie", title: "Perfect Days", rating: 5 },
-    { type: "podcast", title: "99% Invisible", rating: 4 },
-    { type: "trip", title: "Park Walk", rating: 5 },
-  ];
-  const sampleHighlights: Array<[string, string]> = [
-    ["Coffee", "Quiet morning before work."],
-    ["Rain", "Stayed in and read for an hour."],
-    ["Walk", "Left my phone at home for a bit."],
-    ["Cozy", "Made soup and watched two episodes."],
-    ["Done", "Finished a project I'd been putting off."],
-    ["Out", "Grabbed iced coffee with a friend."],
-  ];
-
-  const entries: Record<DateKey, DayEntry> = {};
-  const activeYear = Number(todayKey.slice(0, 4));
-
-  for (let offset = 18; offset >= 1; offset--) {
-    const key = addDaysToDateKey(todayKey, -offset);
-    if (Number(key.slice(0, 4)) !== activeYear) continue;
-    if (offset === 11 || offset === 5) continue;
-
-    const idx = offset % sampleMoods.length;
-    const mediaPick =
-      offset % 3 === 0 ? sampleMedia[((offset / 3) | 0) % sampleMedia.length] : undefined;
-    const highlightPick =
-      offset % 2 === 0
-        ? sampleHighlights[((offset / 2) | 0) % sampleHighlights.length]
-        : undefined;
-
-    entries[key] = {
-      date: key,
-      moodId: sampleMoods[idx],
-      weather: sampleWeathers[idx],
-      energy: (((offset * 2) % 5) + 1) as 1 | 2 | 3 | 4 | 5,
-      focus: offset % 4 === 0 ? "partly" : offset % 5 === 0 ? "rest" : "done",
-      focusHours: offset % 4 === 0 ? 1.5 : offset % 5 === 0 ? 0 : 3,
-      media: mediaPick,
-      highlightWord: highlightPick?.[0],
-      highlightNote: highlightPick?.[1],
-      scribbleSeed: seedFromDateKey(key),
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
-  return entries;
-}

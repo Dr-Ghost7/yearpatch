@@ -151,16 +151,66 @@ export const WASHI_TAPES: WashiDefinition[] = [
   },
 ];
 
+function getLoggedYears(activeYear: number, entries: Record<DateKey, DayEntry>): number[] {
+  const years = new Set<number>([activeYear]);
+  for (const key of Object.keys(entries)) {
+    const y = Number(key.slice(0, 4));
+    if (Number.isFinite(y) && y >= 2000) years.add(y);
+  }
+  return Array.from(years);
+}
+
 function countMaxDaysInAnyMonth(year: number, entries: Record<DateKey, DayEntry>): number {
   let best = 0;
-  for (let m = 1; m <= 12; m++) {
-    const days = getDaysInMonth(year, m);
-    let count = 0;
-    for (let d = 1; d <= days; d++) {
-      const k = formatDateKey(year, m, d);
-      if (entries[k]?.moodId || entries[k]?.weather) count += 1;
+  for (const targetYear of getLoggedYears(year, entries)) {
+    for (let m = 1; m <= 12; m++) {
+      const days = getDaysInMonth(targetYear, m);
+      let count = 0;
+      for (let d = 1; d <= days; d++) {
+        const k = formatDateKey(targetYear, m, d);
+        if (entries[k]?.moodId || entries[k]?.weather) count += 1;
+      }
+      if (count > best) best = count;
     }
-    if (count > best) best = count;
+  }
+  return best;
+}
+
+function getBestStreakAcrossYears(
+  year: number,
+  entries: Record<DateKey, DayEntry>,
+  moods: MoodOption[]
+): number {
+  let best = 0;
+  for (const targetYear of getLoggedYears(year, entries)) {
+    const s = computeJournalInsights(targetYear, entries, moods).longestStreak;
+    if (s > best) best = s;
+  }
+  return best;
+}
+
+function getBestFullWeeksAcrossYears(
+  year: number,
+  entries: Record<DateKey, DayEntry>,
+  moods: MoodOption[]
+): number {
+  let best = 0;
+  for (const targetYear of getLoggedYears(year, entries)) {
+    const w = computeJournalInsights(targetYear, entries, moods).fullWeeksCount;
+    if (w > best) best = w;
+  }
+  return best;
+}
+
+function getBestFullMonthsAcrossYears(
+  year: number,
+  entries: Record<DateKey, DayEntry>,
+  moods: MoodOption[]
+): number {
+  let best = 0;
+  for (const targetYear of getLoggedYears(year, entries)) {
+    const m = computeJournalInsights(targetYear, entries, moods).fullMonthsCount;
+    if (m > best) best = m;
   }
   return best;
 }
@@ -231,9 +281,9 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     color: "#E8A825",
     imageSrc: "/stickers/sticker-three-streak.png",
     isUnlocked: ({ year, entries, moods }) =>
-      computeJournalInsights(year, entries, moods).longestStreak >= 3,
+      getBestStreakAcrossYears(year, entries, moods) >= 3,
     getProgress: ({ year, entries, moods }) =>
-      `${Math.min(3, computeJournalInsights(year, entries, moods).longestStreak)}/3`,
+      `${Math.min(3, getBestStreakAcrossYears(year, entries, moods))}/3`,
   },
   {
     id: "sticker-first-week",
@@ -242,9 +292,9 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     color: "#1EB86C",
     imageSrc: "/stickers/sticker-first-week.png",
     isUnlocked: ({ year, entries, moods }) =>
-      computeJournalInsights(year, entries, moods).fullWeeksCount >= 1,
+      getBestFullWeeksAcrossYears(year, entries, moods) >= 1,
     getProgress: ({ year, entries, moods }) =>
-      `${Math.min(1, computeJournalInsights(year, entries, moods).fullWeeksCount)}/1 wk`,
+      `${Math.min(1, getBestFullWeeksAcrossYears(year, entries, moods))}/1 wk`,
   },
   {
     id: "sticker-half-month",
@@ -263,9 +313,9 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     color: "#D9A11E",
     imageSrc: "/stickers/sticker-first-month.png",
     isUnlocked: ({ year, entries, moods }) =>
-      computeJournalInsights(year, entries, moods).fullMonthsCount >= 1,
+      getBestFullMonthsAcrossYears(year, entries, moods) >= 1,
     getProgress: ({ year, entries, moods }) =>
-      `${Math.min(1, computeJournalInsights(year, entries, moods).fullMonthsCount)}/1 mo`,
+      `${Math.min(1, getBestFullMonthsAcrossYears(year, entries, moods))}/1 mo`,
   },
   {
     id: "sticker-10-days",

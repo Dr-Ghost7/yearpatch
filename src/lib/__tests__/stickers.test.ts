@@ -70,4 +70,20 @@ describe("stickers and washi unlock progression", () => {
     expect(isUnlocked("sticker-sky-watcher")).toBe(true);
     expect(isUnlocked("sticker-10-days")).toBe(false);
   });
+
+  it("keeps 2026 streaks and full-week stickers unlocked when the year rolls into 2027", () => {
+    const entries: Record<string, DayEntry> = {
+      "2026-12-07": makeEntry("2026-12-07", { moodId: "radiant" }),
+      "2026-12-08": makeEntry("2026-12-08", { moodId: "calm" }),
+      "2026-12-09": makeEntry("2026-12-09", { moodId: "cozy" }),
+      "2026-12-10": makeEntry("2026-12-10", { moodId: "radiant" }),
+      "2026-12-11": makeEntry("2026-12-11", { moodId: "calm" }),
+      "2026-12-12": makeEntry("2026-12-12", { moodId: "cozy" }),
+      "2026-12-13": makeEntry("2026-12-13", { moodId: "radiant" }),
+    };
+
+    const ctx2027 = { year: 2027, entries, moods: DEFAULT_MOODS };
+    expect(STICKER_CATALOG.find((s) => s.id === "sticker-three-streak")?.isUnlocked(ctx2027)).toBe(true);
+    expect(STICKER_CATALOG.find((s) => s.id === "sticker-first-week")?.isUnlocked(ctx2027)).toBe(true);
+  });
 });

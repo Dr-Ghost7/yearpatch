@@ -138,6 +138,15 @@ export async function loadJournalFromIndexedDB(): Promise<PersistedJournalState>
   }
 }
 
+export async function requestPersistentStorage(): Promise<void> {
+  if (typeof navigator === "undefined" || !navigator.storage?.persist) return;
+  try {
+    await navigator.storage.persist();
+  } catch {
+    // Best-effort only; IndexedDB still stores normally without prompt
+  }
+}
+
 export async function saveJournalToIndexedDB(state: PersistedJournalState): Promise<void> {
   if (!hasIndexedDB()) return;
   const db = await openJournalDB();

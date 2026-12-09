@@ -216,4 +216,34 @@ describe("useJournalStore hand-painting and erasing", () => {
     useJournalStore.getState().paintMoodOnDate(dec10, "calm");
     expect(useJournalStore.getState().entries[dec10]?.moodId).toBe("calm");
   });
+
+  it("rolls activeYear forward on hydrate when opening in 2027 while keeping 2026 data", async () => {
+    const { saveJournalToIndexedDB } = await import("@/lib/storage");
+    const { createDefaultSettings } = await import("@/lib/defaults");
+
+    await saveJournalToIndexedDB({
+      settings: createDefaultSettings(2026),
+      entries: {
+        "2026-12-31": {
+          date: "2026-12-31",
+          moodId: "radiant",
+          scribbleSeed: 9,
+          updatedAt: "2026-12-31T20:00:00.000Z",
+        },
+      },
+      decorations: [],
+      initialized: true,
+    });
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 2, 10, 0, 0)); // Jan 2, 2027
+    useJournalStore.setState({ hydrated: false });
+    await useJournalStore.getState().hydrate();
+
+    const state = useJournalStore.getState();
+    expect(state.todayKey).toBe("2027-01-02");
+    expect(state.settings.activeYear).toBe(2027);
+    expect(state.activeMonth).toBe(1);
+    expect(state.entries["2026-12-31"]?.moodId).toBe("radiant");
+  });
 });
