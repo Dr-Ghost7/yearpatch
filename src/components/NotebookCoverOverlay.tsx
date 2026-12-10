@@ -300,8 +300,9 @@ export function NotebookCoverOverlay() {
         )}
       </div>
 
-      {/* Centered Bookplate */}
-      <div className="relative z-10 my-auto mx-auto w-full max-w-[330px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-4 py-4 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2">
+      {/* Centered Bookplate (nudged left of the elastic band) */}
+      <div className="relative z-10 my-auto pr-6">
+        <div className="relative mx-auto w-full max-w-[296px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-4 py-4 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2">
         <div className="absolute inset-2 rounded-lg border border-dashed border-[#DFD2BA] pointer-events-none" />
 
         <p className="relative text-[10px] uppercase tracking-[0.22em] font-bold text-[#8A7865]">
@@ -424,6 +425,7 @@ export function NotebookCoverOverlay() {
             <BookOpen className="w-4 h-4" />
             Open Diary
           </button>
+        </div>
         </div>
       </div>
 
