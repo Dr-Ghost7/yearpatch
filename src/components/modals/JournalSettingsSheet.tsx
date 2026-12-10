@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { Download, Eye, Moon, Plus, RotateCcw, Sun, Trash2, Upload, X } from "lucide-react";
+import { ColorWheelPicker } from "@/components/craft/ColorWheelPicker";
 import { PatternSwatch } from "@/components/craft/PatternOverlay";
 import { CUSTOM_COLOR_SWATCHES, PATTERN_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
@@ -279,7 +280,16 @@ export function JournalSettingsSheet({
             {settings.customTrackers.length < 3 && (
               <button
                 type="button"
-                onClick={addCustomTracker}
+                onClick={() => {
+                  const beforeIds = new Set(settings.customTrackers.map((t) => t.id));
+                  addCustomTracker();
+                  const created = useJournalStore
+                    .getState()
+                    .settings.customTrackers.find((t) => !beforeIds.has(t.id));
+                  if (created?.options[0]) {
+                    setOpenColorOptionId(created.options[0].id);
+                  }
+                }}
                 className="inline-flex items-center gap-1 rounded-full bg-[#2F261E] px-2.5 py-1 text-[11px] font-bold text-[#FAF5EA] hover:bg-[#43372C] transition"
               >
                 <Plus className="w-3 h-3" />
@@ -290,7 +300,7 @@ export function JournalSettingsSheet({
 
           {settings.customTrackers.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[#D8CBB4] bg-[#F4EDE0]/50 px-3 py-2.5 text-[11px] text-[#766859]">
-              Make up to 3 custom categories (max 6 options each) with your own colors and patterns.
+              Make up to 3 custom categories (max 6 options each) with a color wheel and patterns.
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -325,22 +335,38 @@ export function JournalSettingsSheet({
                       const pickerOpen = openColorOptionId === opt.id;
                       const optPattern: PatternId = opt.pattern ?? "solid";
                       return (
-                        <div key={opt.id} className="space-y-1">
+                        <div key={opt.id} className="space-y-1.5">
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() =>
                                 setOpenColorOptionId(pickerOpen ? null : opt.id)
                               }
-                              aria-label={`Pick color for ${opt.label || `option ${idx + 1}`}`}
-                              title="Pick color"
-                              className="p-0.5 rounded-md border border-[#CBBBA0] bg-[#FAF5EA] shrink-0"
+                              aria-label={`Open color wheel for ${opt.label || `option ${idx + 1}`}`}
+                              aria-expanded={pickerOpen}
+                              title="Color wheel"
+                              className={[
+                                "inline-flex items-center gap-1 rounded-lg border px-1 py-0.5 shrink-0 transition",
+                                pickerOpen
+                                  ? "border-[#2F261E] bg-[#EFE5D2]"
+                                  : "border-[#CBBBA0] bg-[#FAF5EA] hover:bg-[#EFE5D2]",
+                              ].join(" ")}
                             >
                               <PatternSwatch
                                 color={opt.color}
                                 pattern={optPattern}
                                 className="w-5 h-5 rounded-[4px] block"
                               />
+                              <span
+                                aria-hidden="true"
+                                className="w-3.5 h-3.5 rounded-full relative inline-flex items-center justify-center shrink-0"
+                                style={{
+                                  background:
+                                    "conic-gradient(from 90deg, #ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30)",
+                                }}
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                              </span>
                             </button>
 
                             <input
@@ -382,6 +408,9 @@ export function JournalSettingsSheet({
                                 onClick={() => {
                                   const nextOpts = tracker.options.filter((_, i) => i !== idx);
                                   updateCustomTracker(tracker.id, { options: nextOpts });
+                                  if (openColorOptionId === opt.id) {
+                                    setOpenColorOptionId(null);
+                                  }
                                 }}
                                 aria-label={`Remove option ${opt.label}`}
                                 className="w-6 h-6 rounded-full flex items-center justify-center text-[#9E4F4F] hover:bg-[#FCEAEA] transition shrink-0"
@@ -392,43 +421,18 @@ export function JournalSettingsSheet({
                           </div>
 
                           {pickerOpen && (
-                            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E4D9C3] bg-[#FAF5EA] px-2 py-1.5">
-                              {CUSTOM_COLOR_SWATCHES.map((hex) => (
-                                <button
-                                  key={hex}
-                                  type="button"
-                                  onClick={() => {
-                                    const nextOpts = tracker.options.map((o, i) =>
-                                      i === idx ? { ...o, color: hex } : o
-                                    );
-                                    updateCustomTracker(tracker.id, { options: nextOpts });
-                                  }}
-                                  aria-label={`Select color ${hex}`}
-                                  style={{ backgroundColor: hex }}
-                                  className={[
-                                    "w-5 h-5 rounded-full border transition",
-                                    opt.color.toLowerCase() === hex.toLowerCase()
-                                      ? "border-[#2F261E] ring-2 ring-[#2F261E]/30 scale-105"
-                                      : "border-[#8D7B68]/40",
-                                  ].join(" ")}
-                                />
-                              ))}
-                              <label className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-[#5A4C3E] cursor-pointer">
-                                Custom
-                                <input
-                                  type="color"
-                                  value={opt.color}
-                                  onChange={(e) => {
-                                    const nextOpts = tracker.options.map((o, i) =>
-                                      i === idx ? { ...o, color: e.target.value } : o
-                                    );
-                                    updateCustomTracker(tracker.id, { options: nextOpts });
-                                  }}
-                                  aria-label={`Custom hex color for ${opt.label}`}
-                                  className="w-5 h-5 rounded cursor-pointer border border-[#D8CBB4] bg-transparent p-0"
-                                />
-                              </label>
-                            </div>
+                            <ColorWheelPicker
+                              color={opt.color}
+                              pattern={optPattern}
+                              presets={CUSTOM_COLOR_SWATCHES}
+                              optionLabel={opt.label || `option ${idx + 1}`}
+                              onChange={(hex) => {
+                                const nextOpts = tracker.options.map((o, i) =>
+                                  i === idx ? { ...o, color: hex } : o
+                                );
+                                updateCustomTracker(tracker.id, { options: nextOpts });
+                              }}
+                            />
                           )}
                         </div>
                       );
@@ -444,17 +448,19 @@ export function JournalSettingsSheet({
                           CUSTOM_COLOR_SWATCHES[nextIdx % CUSTOM_COLOR_SWATCHES.length];
                         const nextPattern =
                           PATTERN_OPTIONS[nextIdx % PATTERN_OPTIONS.length].id;
+                        const newOptId = `${tracker.id}-opt-${Date.now().toString(36)}`;
                         updateCustomTracker(tracker.id, {
                           options: [
                             ...tracker.options,
                             {
-                              id: `${tracker.id}-opt-${Date.now().toString(36)}`,
+                              id: newOptId,
                               label: `Option ${nextIdx + 1}`,
                               color: nextColor,
                               pattern: nextPattern,
                             },
                           ],
                         });
+                        setOpenColorOptionId(newOptId);
                       }}
                       className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#C7B79D] px-2.5 py-1 text-[11px] font-bold text-[#5A4C3E] hover:bg-[#EFE6D5] transition"
                     >
