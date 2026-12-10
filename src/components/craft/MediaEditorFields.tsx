@@ -116,7 +116,7 @@ export function MediaEditorFields({
                 })
               }
               className={[
-                "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition disabled:opacity-70",
+                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-70",
                 selected
                   ? "border-[#2F261E] bg-[#FFF4E0] ring-1 ring-[#2F261E]"
                   : "border-[#E4D9C3] bg-[#FAF5EA] text-[#5A4C3E]",
@@ -149,7 +149,7 @@ export function MediaEditorFields({
             });
           }}
           placeholder={disabled ? "No title logged" : "Search exact title, season, author, or year..."}
-          className="flex-1 min-w-0 rounded-xl border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2.5 text-sm font-medium text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E] disabled:opacity-75"
+          className="flex-1 min-w-0 rounded-xl border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2.5 text-[15px] font-medium text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E] disabled:opacity-75"
         />
 
         {!disabled && (

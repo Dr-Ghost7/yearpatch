@@ -176,7 +176,7 @@ export function ScribbleBlock({
           {dayNumberLabel !== undefined && (
             <span
               className={[
-                "absolute top-0.5 left-1 text-[10px] leading-none font-bold pointer-events-none z-10",
+                "absolute top-1 left-1 text-xs leading-none font-bold pointer-events-none z-10",
                 hasPaint
                   ? "text-[#241C14]/90 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]"
                   : "text-[#7A6B5D]",
@@ -186,19 +186,19 @@ export function ScribbleBlock({
             </span>
           )}
           {weather && (
-            <span className="absolute top-0.5 right-0.5 pointer-events-none z-10 text-[#231B14]/85 drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
-              <WeatherIcon weather={weather} className="w-3 h-3" strokeWidth={2.2} />
+            <span className="absolute top-1 right-1 pointer-events-none z-10 text-[#231B14]/85 drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
+              <WeatherIcon weather={weather} className="w-3.5 h-3.5" strokeWidth={2.2} />
             </span>
           )}
           {media && (
-            <span className="absolute bottom-0.5 left-0.5 pointer-events-none z-10 text-[#231B14]/85 drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
-              <MediaTypeIcon type={media.type} className="w-3 h-3" strokeWidth={2.2} />
+            <span className="absolute bottom-1 left-1 pointer-events-none z-10 text-[#231B14]/85 drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
+              <MediaTypeIcon type={media.type} className="w-3.5 h-3.5" strokeWidth={2.2} />
             </span>
           )}
           {hasDot && (
             <span
               className={[
-                "absolute bottom-1 right-1 pointer-events-none z-10 w-1.5 h-1.5 rounded-full border border-[#FAF5EA]/80",
+                "absolute bottom-1 right-1 pointer-events-none z-10 w-2 h-2 rounded-full border border-[#FAF5EA]/80",
                 entry?.focus === "done"
                   ? "bg-[#2F5D50]"
                   : entry?.energy && entry.energy >= 4

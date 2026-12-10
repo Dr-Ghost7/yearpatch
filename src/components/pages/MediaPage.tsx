@@ -59,20 +59,20 @@ export function MediaPage() {
         <button
           type="button"
           onClick={() => openMediaSheet(todayKey)}
-          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#2F261E] px-3 py-1.5 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C]"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#2F261E] px-4 py-2 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C]"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4" />
           Add
         </button>
       </div>
 
       {/* Wrapped Type Filter Chips (all visible, nothing clipped) */}
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5">
         <button
           type="button"
           onClick={() => setFilterType("all")}
           className={[
-            "rounded-full border px-2 py-0.5 text-[11px] font-bold transition",
+            "rounded-full border px-2.5 py-1 text-xs font-bold transition",
             filterType === "all"
               ? "border-[#2F261E] bg-[#2F261E] text-[#FAF5EA]"
               : "border-[#D8CBB4] bg-[#FFFDF7] text-[#5A4C3E]",
@@ -89,18 +89,18 @@ export function MediaPage() {
               type="button"
               onClick={() => setFilterType(active ? "all" : opt.id)}
               className={[
-                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition",
+                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition",
                 active
                   ? "border-[#2F261E] bg-[#FFF4E0] text-[#2F261E] ring-1 ring-[#2F261E]"
                   : "border-[#D8CBB4] bg-[#FFFDF7] text-[#5A4C3E]",
               ].join(" ")}
             >
               <span style={{ color: opt.accent }}>
-                <MediaTypeIcon type={opt.id} className="w-3 h-3" />
+                <MediaTypeIcon type={opt.id} className="w-3.5 h-3.5" />
               </span>
               <span>{opt.shortLabel}</span>
               {count > 0 && (
-                <span className="text-[10px] text-[#8A7865] font-mono-code">{count}</span>
+                <span className="text-[11px] text-[#8A7865] font-mono-code">{count}</span>
               )}
             </button>
           );
@@ -115,7 +115,7 @@ export function MediaPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search your movies, anime, books, games, episodes..."
-          className="w-full rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] pl-9 pr-3 py-2.5 text-sm text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E]"
+          className="w-full rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] pl-9 pr-3 py-2.5 text-[15px] text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E]"
         />
       </div>
 
@@ -166,8 +166,8 @@ export function MediaPage() {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#2F261E] truncate">{media.title}</p>
-                    <p className="text-[10px] text-[#766859] flex items-center gap-1.5">
+                    <p className="text-sm font-bold text-[#2F261E] truncate">{media.title}</p>
+                    <p className="text-xs text-[#766859] flex items-center gap-1.5">
                       <span className="font-semibold">{opt?.label}</span>
                       <span>•</span>
                       <span className="font-mono-code">{entry.date}</span>

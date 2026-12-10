@@ -24,13 +24,13 @@ export function MoodBrushPalette() {
             }
             aria-label="Eraser"
             className={[
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
+              "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition",
               activeBrushMoodId === ERASER_BRUSH_ID
                 ? "bg-[#FCEAEA] text-[#9E4F4F]"
                 : "text-[#766859] hover:bg-[#EFE6D5]",
             ].join(" ")}
           >
-            <Eraser className="w-3 h-3" />
+            <Eraser className="w-3.5 h-3.5" />
             Erase
           </button>
 
@@ -38,19 +38,19 @@ export function MoodBrushPalette() {
             type="button"
             onClick={() => setActiveBrushMoodId(null)}
             className={[
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
+              "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition",
               activeBrushMoodId === null
                 ? "bg-[#2F261E] text-[#FAF5EA]"
                 : "text-[#766859] hover:bg-[#EFE6D5]",
             ].join(" ")}
           >
-            <PenLine className="w-3 h-3" />
+            <PenLine className="w-3.5 h-3.5" />
             Edit
           </button>
       </div>
 
       {/* Simple Color Key */}
-      <div className="grid grid-cols-3 gap-x-2 gap-y-1">
+      <div className="grid grid-cols-3 gap-x-2 gap-y-1.5">
         {moods.map((mood) => {
           const selected = activeBrushMoodId === mood.id;
           return (
@@ -59,7 +59,7 @@ export function MoodBrushPalette() {
               type="button"
               onClick={() => setActiveBrushMoodId(mood.id)}
               className={[
-                "flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] transition text-left",
+                "flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] transition text-left",
                 selected
                   ? "bg-[#EFE5D2] font-bold text-[#2F261E] ring-1 ring-[#2F261E]/70"
                   : "font-medium text-[#4D3F32] hover:bg-[#F3EBD9]",
@@ -68,7 +68,7 @@ export function MoodBrushPalette() {
               <PatternSwatch
                 color={mood.color}
                 pattern={patternMode ? mood.pattern : "solid"}
-                className="w-3 h-3 rounded-[3px] shrink-0"
+                className="w-3.5 h-3.5 rounded-[3px] shrink-0"
               />
               <span className="truncate">{mood.label}</span>
             </button>

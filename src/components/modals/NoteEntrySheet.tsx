@@ -10,6 +10,7 @@ import {
   getWeekdayIndex,
   MONTH_ABBR_NAMES,
   parseDateKey,
+  sanitizeOneWord,
   WEEKDAY_NAMES,
 } from "@/lib/dateGrid";
 import { STICKER_CATALOG } from "@/lib/stickers";
@@ -66,7 +67,7 @@ export function NoteEntrySheet() {
                 type="button"
                 onClick={() => openNoteSheet(addDaysToDateKey(selectedNoteDate, -1))}
                 aria-label="Previous day"
-                className="w-7 h-7 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
+                className="w-9 h-9 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -74,7 +75,7 @@ export function NoteEntrySheet() {
                 <h3 className="font-hand text-2xl font-bold text-[#2F261E] leading-none whitespace-nowrap">
                   {prettyDate}
                 </h3>
-                <p className="font-mono-code text-[10px] text-[#766859]">
+                <p className="font-mono-code text-[11px] text-[#766859]">
                   {selectedNoteDate}
                 </p>
               </div>
@@ -82,7 +83,7 @@ export function NoteEntrySheet() {
                 type="button"
                 onClick={() => openNoteSheet(addDaysToDateKey(selectedNoteDate, 1))}
                 aria-label="Next day"
-                className="w-7 h-7 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
+                className="w-9 h-9 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -93,7 +94,7 @@ export function NoteEntrySheet() {
                 <button
                   type="button"
                   onClick={() => openNoteSheet(todayKey)}
-                  className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2 py-0.5 text-[10px] font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
+                  className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2.5 py-1 text-xs font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
                 >
                   Today
                 </button>
@@ -102,7 +103,7 @@ export function NoteEntrySheet() {
                 type="button"
                 onClick={() => openNoteSheet(null)}
                 aria-label="Close note sheet"
-                className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
+                className="w-9 h-9 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -142,11 +143,16 @@ export function NoteEntrySheet() {
               readOnly={!isToday}
               disabled={!isToday}
               value={entry?.highlightWord ?? ""}
+              onKeyDown={(e) => {
+                if (e.key === " ") e.preventDefault();
+              }}
               onChange={(e) =>
-                upsertDayEntry(selectedNoteDate, { highlightWord: e.target.value })
+                upsertDayEntry(selectedNoteDate, {
+                  highlightWord: sanitizeOneWord(e.target.value),
+                })
               }
-              placeholder={isToday ? "Title, one word, or emoji..." : "No title logged"}
-              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-base font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
+              placeholder={isToday ? "One word (e.g. Coffee, Cozy)" : "No word logged"}
+              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-2xl leading-[1.35] font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
             />
 
             <textarea
@@ -158,7 +164,7 @@ export function NoteEntrySheet() {
                 upsertDayEntry(selectedNoteDate, { highlightNote: e.target.value })
               }
               placeholder={isToday ? "Write whatever happened today..." : "No note logged"}
-              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-xs text-[#2F261E] leading-relaxed resize-none focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
+              className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2.5 text-[15px] text-[#2F261E] leading-relaxed resize-none focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
             />
 
             {/* Choose a sticker to display beside this note */}

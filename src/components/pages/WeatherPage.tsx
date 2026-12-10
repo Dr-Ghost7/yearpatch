@@ -59,7 +59,7 @@ export function WeatherPage() {
               type="button"
               onClick={() => setViewMode(mode)}
               className={[
-                "rounded-md px-3 py-1 text-[11px] font-bold capitalize transition",
+                "rounded-md px-3.5 py-1.5 text-xs font-bold capitalize transition",
                 viewMode === mode
                   ? "bg-[#2F261E] text-[#FAF5EA] shadow-xs"
                   : "text-[#6B5B4B] hover:text-[#2F261E]",
@@ -70,18 +70,18 @@ export function WeatherPage() {
           ))}
         </div>
 
-        <span className="text-[11px] font-medium text-[#766859]">
+        <span className="text-xs font-medium text-[#766859]">
           {viewMode === "year" ? `${settings.activeYear} Weather` : "Monthly Weather"}
         </span>
       </div>
 
       {/* Weather Picker */}
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={() => setActiveWeatherBrush(null)}
           className={[
-            "rounded-md px-2 py-1 text-[11px] font-semibold transition",
+            "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition",
             activeWeatherBrush === null
               ? "bg-[#2F261E] text-[#FAF5EA]"
               : "text-[#6B5B4B] hover:bg-[#EFE6D5]",
@@ -97,17 +97,17 @@ export function WeatherPage() {
               type="button"
               onClick={() => setActiveWeatherBrush(active ? null : w.id)}
               className={[
-                "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition",
+                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition",
                 active
                   ? "bg-[#EFE5D2] font-bold text-[#2F261E] ring-1 ring-[#2F261E]/70"
                   : "font-medium text-[#5A4C3E] hover:bg-[#F3EBD9]",
               ].join(" ")}
             >
               <span style={{ color: w.color }}>
-                <WeatherIcon weather={w.id} className="w-3 h-3" />
+                <WeatherIcon weather={w.id} className="w-3.5 h-3.5" />
               </span>
               <span>{w.label}</span>
-              <span className="text-[10px] text-[#8A7865] font-mono-code">
+              <span className="text-[11px] text-[#8A7865] font-mono-code">
                 {counts.get(w.id) ?? 0}
               </span>
             </button>
@@ -121,17 +121,17 @@ export function WeatherPage() {
             <button
               type="button"
               onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-[#EFE6D5]"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-base font-bold hover:bg-[#EFE6D5]"
             >
               ‹
             </button>
-            <span className="font-hand text-2xl font-bold text-[#2F261E]">
+            <span className="font-hand text-3xl font-bold text-[#2F261E]">
               {MONTH_NAMES[activeMonth - 1]} {settings.activeYear}
             </span>
             <button
               type="button"
               onClick={() => setActiveMonth(activeMonth === 12 ? 1 : activeMonth + 1)}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-[#EFE6D5]"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-base font-bold hover:bg-[#EFE6D5]"
             >
               ›
             </button>
@@ -170,12 +170,12 @@ export function WeatherPage() {
                         cell.dateKey === todayKey ? "ring-1 ring-[#C85A32]" : "",
                       ].join(" ")}
                     >
-                      <span className="text-[10px] font-bold text-[#5A4C3E] leading-none">
+                      <span className="text-xs font-bold text-[#5A4C3E] leading-none">
                         {cell.dayNumber}
                       </span>
                       {meta && (
                         <span style={{ color: meta.color }}>
-                          <WeatherIcon weather={meta.id} className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          <WeatherIcon weather={meta.id} className="w-4 h-4" strokeWidth={2.2} />
                         </span>
                       )}
                     </button>
@@ -187,12 +187,12 @@ export function WeatherPage() {
         </div>
       ) : (
         <div>
-          <div className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
+          <div className="grid grid-cols-[20px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
             <div />
             {MONTH_SHORT_NAMES.map((m, idx) => (
               <div
                 key={idx}
-                className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
+                className="text-center font-hand text-sm font-bold text-[#6B5B4B] leading-none"
               >
                 {m}
               </div>
@@ -203,9 +203,9 @@ export function WeatherPage() {
             {matrix.map((row, rowIdx) => (
               <div
                 key={rowIdx}
-                className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
+                className="grid grid-cols-[20px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
               >
-                <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
+                <span className="text-[10px] font-mono-code text-right pr-1 text-[#9A8A78] leading-none">
                   {rowIdx + 1}
                 </span>
                 {row.map((dateKey, colIdx) => {
@@ -213,7 +213,7 @@ export function WeatherPage() {
                     return (
                       <div
                         key={`w-empty-${rowIdx}-${colIdx}`}
-                        className="h-[14px] rounded-[2px] bg-[#EAE0CC]/35"
+                        className="h-[clamp(11px,1.58dvh,14px)] rounded-[2px] bg-[#EAE0CC]/35"
                       />
                     );
                   }
@@ -232,7 +232,7 @@ export function WeatherPage() {
                         backgroundColor: meta ? `${meta.color}24` : undefined,
                       }}
                       className={[
-                        "h-[14px] rounded-[2px] border flex items-center justify-center transition active:scale-90",
+                        "h-[clamp(11px,1.58dvh,14px)] rounded-[2px] border flex items-center justify-center transition active:scale-90",
                         meta
                           ? "border-[#5D4C3B]/35"
                           : "border-[#D4C7AF]/65 bg-[#FFFDF8]/80 hover:border-[#8D7B68]",

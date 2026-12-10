@@ -6,7 +6,12 @@ import {
   CUSTOM_COLOR_SWATCHES,
   PATTERN_OPTIONS,
 } from "@/lib/defaults";
-import { getLocalTodayKey, isEditableDateKey, seedFromDateKey } from "@/lib/dateGrid";
+import {
+  getLocalTodayKey,
+  isEditableDateKey,
+  sanitizeOneWord,
+  seedFromDateKey,
+} from "@/lib/dateGrid";
 import {
   formatJournalIndexedDB,
   loadJournalFromIndexedDB,
@@ -399,15 +404,29 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
     if (!isEditableDateKey(dateKey, getLocalTodayKey())) return;
     set((s) => {
       const existing = s.entries[dateKey];
-      const hasMoodChange = "moodId" in patch && patch.moodId !== existing?.moodId;
+      const normalizedPatch =
+        "highlightWord" in patch
+          ? {
+              ...patch,
+              highlightWord:
+                patch.highlightWord !== undefined
+                  ? sanitizeOneWord(patch.highlightWord)
+                  : undefined,
+            }
+          : patch;
+      const hasMoodChange =
+        "moodId" in normalizedPatch && normalizedPatch.moodId !== existing?.moodId;
       const merged: DayEntry = {
         ...(existing ?? {
           date: dateKey,
           scribbleSeed: seedFromDateKey(dateKey),
           updatedAt: new Date().toISOString(),
         }),
-        ...patch,
-        strokes: hasMoodChange && !("strokes" in patch) ? undefined : (patch.strokes ?? existing?.strokes),
+        ...normalizedPatch,
+        strokes:
+          hasMoodChange && !("strokes" in normalizedPatch)
+            ? undefined
+            : (normalizedPatch.strokes ?? existing?.strokes),
         date: dateKey,
         updatedAt: new Date().toISOString(),
       };

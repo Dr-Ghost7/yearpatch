@@ -15,6 +15,7 @@ import {
   isEditableDateKey,
   isLeapYear,
   isValidDateKey,
+  sanitizeOneWord,
 } from "@/lib/dateGrid";
 import { DEFAULT_MOODS } from "@/lib/defaults";
 import type { DateKey, DayEntry } from "@/types/journal";
@@ -98,5 +99,7 @@ describe("dateGrid calendar & leap year integrity", () => {
 
     const msLeft = getMsUntilLocalMidnight(mockNow);
     expect(formatMidnightCountdown(msLeft)).toBe("0h 29m 45s");
+    expect(sanitizeOneWord("  Hi   world  ")).toBe("Hiworld");
+    expect(sanitizeOneWord("Coffee")).toBe("Coffee");
   });
 });

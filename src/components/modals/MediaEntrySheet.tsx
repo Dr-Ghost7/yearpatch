@@ -49,7 +49,7 @@ export function MediaEntrySheet() {
                 type="button"
                 onClick={() => openMediaSheet(addDaysToDateKey(selectedMediaDate, -1))}
                 aria-label="Previous day"
-                className="w-7 h-7 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
+                className="w-9 h-9 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -57,7 +57,7 @@ export function MediaEntrySheet() {
                 <h3 className="font-hand text-2xl font-bold text-[#2F261E] leading-none whitespace-nowrap">
                   {prettyDate}
                 </h3>
-                <p className="font-mono-code text-[10px] text-[#766859]">
+                <p className="font-mono-code text-[11px] text-[#766859]">
                   {selectedMediaDate}
                 </p>
               </div>
@@ -65,7 +65,7 @@ export function MediaEntrySheet() {
                 type="button"
                 onClick={() => openMediaSheet(addDaysToDateKey(selectedMediaDate, 1))}
                 aria-label="Next day"
-                className="w-7 h-7 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
+                className="w-9 h-9 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -76,7 +76,7 @@ export function MediaEntrySheet() {
                 <button
                   type="button"
                   onClick={() => openMediaSheet(todayKey)}
-                  className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2 py-0.5 text-[10px] font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
+                  className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2.5 py-1 text-xs font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
                 >
                   Today
                 </button>
@@ -85,7 +85,7 @@ export function MediaEntrySheet() {
                 type="button"
                 onClick={() => openMediaSheet(null)}
                 aria-label="Close media sheet"
-                className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
+                className="w-9 h-9 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>

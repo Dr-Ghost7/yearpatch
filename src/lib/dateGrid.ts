@@ -161,6 +161,13 @@ export function formatMidnightCountdown(ms: number): string {
 }
 
 /**
+ * Forces note headings to stay strictly one word (no spaces/newlines).
+ */
+export function sanitizeOneWord(value: string): string {
+  return value.replace(/\s+/g, "").slice(0, 24);
+}
+
+/**
  * Day of week (0 = Sunday .. 6 = Saturday) using Sakamoto's algorithm
  * so it never depends on runtime timezone or DST.
  */

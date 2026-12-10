@@ -127,14 +127,14 @@ export function JournalShell() {
   // Core tabs never overflow or scroll horizontally (Month is toggled inside Year)
   const coreTabs: PageTab[] = useMemo(() => {
     const list: PageTab[] = [
-      { id: "year", label: "Mood", icon: <Grid3X3 className="w-4 h-4" /> },
-      { id: "weather", label: "Weather", icon: <CloudSun className="w-4 h-4" /> },
+      { id: "year", label: "Mood", icon: <Grid3X3 className="w-[18px] h-[18px]" /> },
+      { id: "weather", label: "Weather", icon: <CloudSun className="w-[18px] h-[18px]" /> },
     ];
     if (settings.optionalPages.media) {
-      list.push({ id: "media", label: "Media", icon: <Film className="w-4 h-4" /> });
+      list.push({ id: "media", label: "Media", icon: <Film className="w-[18px] h-[18px]" /> });
     }
     if (settings.optionalPages.highlights) {
-      list.push({ id: "highlights", label: "Notes", icon: <Quote className="w-4 h-4" /> });
+      list.push({ id: "highlights", label: "Notes", icon: <Quote className="w-[18px] h-[18px]" /> });
     }
     return list;
   }, [settings.optionalPages.media, settings.optionalPages.highlights]);
@@ -214,16 +214,16 @@ export function JournalShell() {
         ].join(" ")}
       >
         {/* Clean Top Header */}
-        <header className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-3.5 py-2 border-b border-[#E8DEC9]">
+        <header className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[#E8DEC9]">
           <button
             type="button"
             onClick={() => handleSelectPage("year")}
             className="flex items-baseline gap-2 min-w-0"
           >
-            <span className="font-hand text-[26px] font-bold text-[#2F261E] leading-none truncate">
+            <span className="font-hand text-[28px] font-bold text-[#2F261E] leading-none truncate">
               {settings.title}
             </span>
-            <span className="font-mono-code text-[11px] text-[#8A7865]">
+            <span className="font-mono-code text-xs text-[#8A7865]">
               {settings.activeYear}
             </span>
           </button>
@@ -234,15 +234,15 @@ export function JournalShell() {
               onClick={closeCover}
               title="Close notebook cover"
               aria-label="Close notebook cover"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-[#6B5B4B] hover:bg-[#EFE6D5] transition"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#6B5B4B] hover:bg-[#EFE6D5] transition"
             >
-              <BookLock className="w-4 h-4" />
+              <BookLock className="w-[18px] h-[18px]" />
             </button>
 
             <button
               type="button"
               onClick={() => openDaySheet(todayKey)}
-              className="rounded-full bg-[#2F261E] px-2.5 py-1 text-[11px] font-semibold text-[#FAF5EA] hover:bg-[#43372C] transition"
+              className="rounded-full bg-[#2F261E] px-3.5 py-1.5 text-xs font-semibold text-[#FAF5EA] hover:bg-[#43372C] transition"
             >
               Today
             </button>
@@ -251,16 +251,16 @@ export function JournalShell() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open settings"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-[#6B5B4B] hover:bg-[#EFE6D5] transition"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#6B5B4B] hover:bg-[#EFE6D5] transition"
             >
-              <Settings2 className="w-4 h-4" />
+              <Settings2 className="w-[18px] h-[18px]" />
             </button>
           </div>
         </header>
 
         {/* Scrollable Page Content with 3D Page-Turn Animation */}
         <main
-          className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
+          className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar"
           onClick={() => extrasMenuOpen && setExtrasMenuOpen(false)}
         >
           {!hydrated ? (
@@ -319,7 +319,7 @@ export function JournalShell() {
         {/* Fixed-Fit Bottom Tab Bar (never overflows or scrolls horizontally) */}
         <nav
           aria-label="Pages"
-          className="relative z-20 shrink-0 border-t border-[#E8DEC9] bg-[#FAF5EA]/95 px-2 py-1"
+          className="relative z-20 shrink-0 border-t border-[#E8DEC9] bg-[#FAF5EA]/95 px-2 py-1.5"
         >
           <div className={`grid ${gridColsClass} gap-1`}>
             {coreTabs.map((tab) => {
@@ -330,7 +330,7 @@ export function JournalShell() {
                   type="button"
                   onClick={() => handleSelectPage(tab.id)}
                   className={[
-                    "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 px-1 text-[10px] font-bold transition",
+                    "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 px-1 text-[11px] font-bold transition",
                     active
                       ? "text-[#2F261E] bg-[#EFE5D2]"
                       : "text-[#8A7865] hover:text-[#4D3F32]",
@@ -353,13 +353,13 @@ export function JournalShell() {
                   }
                 }}
                 className={[
-                  "flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 px-1 text-[10px] font-bold transition",
+                  "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 px-1 text-[11px] font-bold transition",
                   isExtraActive || extrasMenuOpen
                     ? "text-[#2F261E] bg-[#EFE5D2]"
                     : "text-[#8A7865] hover:text-[#4D3F32]",
                 ].join(" ")}
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-[18px] h-[18px]" />
                 <span>
                   {extraAddons.length === 1 ? extraAddons[0].label.slice(0, 7) : "Extras"}
                 </span>

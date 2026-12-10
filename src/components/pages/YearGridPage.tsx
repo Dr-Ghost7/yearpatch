@@ -42,7 +42,7 @@ export function YearGridPage() {
   const totalDaysInYear = getDaysInYear(settings.activeYear);
 
   return (
-    <div className="px-3 py-2 space-y-2">
+    <div className="px-3 py-1.5 space-y-1.5">
       {/* Year / Month Toggle inside the Year Page */}
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5">
@@ -52,7 +52,7 @@ export function YearGridPage() {
               type="button"
               onClick={() => setViewMode(mode)}
               className={[
-                "rounded-md px-3 py-1 text-[11px] font-bold capitalize transition",
+                "rounded-md px-3.5 py-1.5 text-xs font-bold capitalize transition",
                 viewMode === mode
                   ? "bg-[#2F261E] text-[#FAF5EA] shadow-xs"
                   : "text-[#6B5B4B] hover:text-[#2F261E]",
@@ -63,7 +63,7 @@ export function YearGridPage() {
           ))}
         </div>
 
-        <span className="text-[11px] font-medium text-[#766859]">
+        <span className="text-xs font-medium text-[#766859]">
           {viewMode === "year" ? `${settings.activeYear} Grid` : "Monthly Spread"}
         </span>
       </div>
@@ -81,12 +81,12 @@ export function YearGridPage() {
               activeBrushMoodId ? "touch-none cursor-crosshair" : "",
             ].join(" ")}
           >
-            <div className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
+            <div className="grid grid-cols-[20px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
               <div />
               {MONTH_SHORT_NAMES.map((m, idx) => (
                 <div
                   key={idx}
-                  className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
+                  className="text-center font-hand text-sm font-bold text-[#6B5B4B] leading-none"
                 >
                   {m}
                 </div>
@@ -97,9 +97,9 @@ export function YearGridPage() {
               {matrix.map((row, rowIdx) => (
                 <div
                   key={rowIdx}
-                  className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
+                  className="grid grid-cols-[20px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
                 >
-                  <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
+                  <span className="text-[10px] font-mono-code text-right pr-1 text-[#9A8A78] leading-none">
                     {rowIdx + 1}
                   </span>
                   {row.map((dateKey, colIdx) => {
@@ -107,14 +107,14 @@ export function YearGridPage() {
                       return (
                         <div
                           key={`empty-${rowIdx}-${colIdx}`}
-                          className="h-[14px] rounded-[2px] bg-[#EAE0CC]/35"
+                          className="h-[clamp(11px,1.58dvh,14px)] rounded-[2px] bg-[#EAE0CC]/35"
                         />
                       );
                     }
                     const entry = entries[dateKey];
                     const mood = entry?.moodId ? moodById.get(entry.moodId) : undefined;
                     return (
-                      <div key={dateKey} className="h-[14px]">
+                      <div key={dateKey} className="h-[clamp(11px,1.58dvh,14px)]">
                         <ScribbleBlock
                           dateKey={dateKey}
                           entry={entry}
@@ -144,7 +144,7 @@ export function YearGridPage() {
               ))}
             </div>
 
-            <div className="mt-2 pt-2 border-t border-[#EAE0CC] flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#7A6B5A]">
+            <div className="mt-2 pt-2 border-t border-[#EAE0CC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#7A6B5A]">
               <span>
                 <strong className="text-[#2F261E]">{yearInsights.filledDaysCount}</strong> / {totalDaysInYear} days logged
               </span>

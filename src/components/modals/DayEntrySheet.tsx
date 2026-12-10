@@ -12,6 +12,7 @@ import {
   getWeekdayIndex,
   MONTH_ABBR_NAMES,
   parseDateKey,
+  sanitizeOneWord,
   WEEKDAY_NAMES,
 } from "@/lib/dateGrid";
 import { WEATHER_OPTIONS } from "@/lib/defaults";
@@ -58,7 +59,7 @@ export function DayEntrySheet() {
               type="button"
               onClick={() => openDaySheet(addDaysToDateKey(selectedDate, -1))}
               aria-label="Previous day"
-              className="w-7 h-7 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
+              className="w-9 h-9 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -66,13 +67,13 @@ export function DayEntrySheet() {
               <h3 className="font-hand text-2xl font-bold text-[#2F261E] leading-none whitespace-nowrap">
                 {prettyDate}
               </h3>
-              <p className="font-mono-code text-[10px] text-[#766859]">{selectedDate}</p>
+              <p className="font-mono-code text-[11px] text-[#766859]">{selectedDate}</p>
             </div>
             <button
               type="button"
               onClick={() => openDaySheet(addDaysToDateKey(selectedDate, 1))}
               aria-label="Next day"
-              className="w-7 h-7 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
+              className="w-9 h-9 shrink-0 rounded-full border border-[#D4C5AC] bg-[#FFFDF7] flex items-center justify-center"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -83,7 +84,7 @@ export function DayEntrySheet() {
               <button
                 type="button"
                 onClick={() => openDaySheet(todayKey)}
-                className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2 py-0.5 text-[10px] font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
+                className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2.5 py-1 text-xs font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
               >
                 Today
               </button>
@@ -93,16 +94,16 @@ export function DayEntrySheet() {
                 type="button"
                 onClick={() => clearDayEntry(selectedDate)}
                 aria-label="Clear day"
-                className="w-7 h-7 rounded-full border border-[#E4D9C3] bg-[#FFFDF7] text-[#9E4F4F] flex items-center justify-center hover:bg-[#FCEAEA]"
+                className="w-9 h-9 rounded-full border border-[#E4D9C3] bg-[#FFFDF7] text-[#9E4F4F] flex items-center justify-center hover:bg-[#FCEAEA]"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
               </button>
             )}
             <button
               type="button"
               onClick={() => openDaySheet(null)}
               aria-label="Close day sheet"
-              className="w-7 h-7 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center"
+              className="w-9 h-9 rounded-full bg-[#2F261E] text-[#FAF5EA] flex items-center justify-center"
             >
               <X className="w-4 h-4" />
             </button>
@@ -272,11 +273,16 @@ export function DayEntrySheet() {
                 readOnly={!isToday}
                 disabled={!isToday}
                 value={entry?.highlightWord ?? ""}
+                onKeyDown={(e) => {
+                  if (e.key === " ") e.preventDefault();
+                }}
                 onChange={(e) =>
-                  upsertDayEntry(selectedDate, { highlightWord: e.target.value })
+                  upsertDayEntry(selectedDate, {
+                    highlightWord: sanitizeOneWord(e.target.value),
+                  })
                 }
                 placeholder={isToday ? "One word (e.g. Coffee, Cozy)" : "No word logged"}
-                className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1 text-sm font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
+                className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-1.5 text-xl leading-[1.35] font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
               />
               <input
                 type="text"
@@ -287,7 +293,7 @@ export function DayEntrySheet() {
                   upsertDayEntry(selectedDate, { highlightNote: e.target.value })
                 }
                 placeholder={isToday ? "One short line about today..." : "No note logged"}
-                className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-2.5 py-1.5 text-xs text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
+                className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-[15px] text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
               />
             </section>
           )}

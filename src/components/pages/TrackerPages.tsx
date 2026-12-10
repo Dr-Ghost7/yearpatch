@@ -217,10 +217,10 @@ function PaintableTrackerPage({
       {/* Header + Month/Year Toggle */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none truncate">
+          <h2 className="font-hand text-[28px] font-bold text-[#2F261E] leading-none truncate">
             {title}
           </h2>
-          <p className="text-[11px] text-[#766859] truncate">{subtitle}</p>
+          <p className="text-xs text-[#766859] truncate">{subtitle}</p>
         </div>
 
         <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5 shrink-0">
@@ -230,7 +230,7 @@ function PaintableTrackerPage({
               type="button"
               onClick={() => setViewMode(mode)}
               className={[
-                "rounded-md px-2.5 py-1 text-[11px] font-bold capitalize transition",
+                "rounded-md px-3.5 py-1.5 text-xs font-bold capitalize transition",
                 viewMode === mode
                   ? "bg-[#2F261E] text-[#FAF5EA]"
                   : "text-[#6B5B4B] hover:text-[#2F261E]",
@@ -244,38 +244,38 @@ function PaintableTrackerPage({
 
       {/* Paint Brush Color Picker */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={() =>
                 setBrushId(brushId === ERASER_BRUSH_ID ? null : ERASER_BRUSH_ID)
               }
               className={[
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
+                "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition",
                 brushId === ERASER_BRUSH_ID
                   ? "bg-[#FCEAEA] text-[#9E4F4F]"
                   : "text-[#766859] hover:bg-[#EFE6D5]",
               ].join(" ")}
             >
-              <Eraser className="w-3 h-3" />
+              <Eraser className="w-3.5 h-3.5" />
               Erase
             </button>
             <button
               type="button"
               onClick={() => setBrushId(null)}
               className={[
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition",
+                "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition",
                 brushId === null
                   ? "bg-[#2F261E] text-[#FAF5EA]"
                   : "text-[#766859] hover:bg-[#EFE6D5]",
               ].join(" ")}
             >
-              <PenLine className="w-3 h-3" />
+              <PenLine className="w-3.5 h-3.5" />
               Edit
             </button>
         </div>
 
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
           {options.map((opt) => {
             const active = brushId === opt.id;
             return (
@@ -284,7 +284,7 @@ function PaintableTrackerPage({
                 type="button"
                 onClick={() => setBrushId(opt.id)}
                 className={[
-                  "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] transition",
+                  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition",
                   active
                     ? "bg-[#EFE5D2] font-bold text-[#2F261E] ring-1 ring-[#2F261E]/70"
                     : "font-medium text-[#4D3F32] hover:bg-[#F3EBD9]",
@@ -297,7 +297,7 @@ function PaintableTrackerPage({
                       ? opt.pattern ?? "solid"
                       : "solid"
                   }
-                  className="w-3 h-3 rounded-[3px] shrink-0"
+                  className="w-3.5 h-3.5 rounded-[3px] shrink-0"
                 />
                 <span>{opt.label}</span>
               </button>
@@ -313,17 +313,17 @@ function PaintableTrackerPage({
             <button
               type="button"
               onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-[#EFE6D5]"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-base font-bold hover:bg-[#EFE6D5]"
             >
               ‹
             </button>
-            <span className="font-hand text-2xl font-bold text-[#2F261E]">
+            <span className="font-hand text-3xl font-bold text-[#2F261E]">
               {MONTH_NAMES[activeMonth - 1]} {settings.activeYear}
             </span>
             <button
               type="button"
               onClick={() => setActiveMonth(activeMonth === 12 ? 1 : activeMonth + 1)}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-[#EFE6D5]"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-base font-bold hover:bg-[#EFE6D5]"
             >
               ›
             </button>
@@ -388,12 +388,12 @@ function PaintableTrackerPage({
             brushId ? "touch-none cursor-crosshair" : "",
           ].join(" ")}
         >
-          <div className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
+          <div className="grid grid-cols-[20px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
             <div />
             {MONTH_SHORT_NAMES.map((m, idx) => (
               <div
                 key={idx}
-                className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
+                className="text-center font-hand text-sm font-bold text-[#6B5B4B] leading-none"
               >
                 {m}
               </div>
@@ -404,9 +404,9 @@ function PaintableTrackerPage({
             {matrix.map((row, rowIdx) => (
               <div
                 key={rowIdx}
-                className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
+                className="grid grid-cols-[20px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
               >
-                <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
+                <span className="text-[10px] font-mono-code text-right pr-1 text-[#9A8A78] leading-none">
                   {rowIdx + 1}
                 </span>
                 {row.map((dateKey, colIdx) => {
@@ -414,7 +414,7 @@ function PaintableTrackerPage({
                     return (
                       <div
                         key={`t-empty-${rowIdx}-${colIdx}`}
-                        className="h-[14px] rounded-[2px] bg-[#EAE0CC]/35"
+                        className="h-[clamp(11px,1.58dvh,14px)] rounded-[2px] bg-[#EAE0CC]/35"
                       />
                     );
                   }
@@ -422,7 +422,7 @@ function PaintableTrackerPage({
                   const valId = getOptionId(entry);
                   const fallbackColor = valId ? optionColorMap.get(valId) : undefined;
                   return (
-                    <div key={dateKey} className="h-[14px]">
+                    <div key={dateKey} className="h-[clamp(11px,1.58dvh,14px)]">
                       <TrackerCell
                         dateKey={dateKey}
                         strokes={entry?.customStrokes?.[trackerId]}
@@ -499,10 +499,10 @@ export function EnergyPage() {
       {/* Header + Month/Year Toggle */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none">
+          <h2 className="font-hand text-[28px] font-bold text-[#2F261E] leading-none">
             Energy Battery
           </h2>
-          <p className="text-[11px] text-[#766859] truncate">
+          <p className="text-xs text-[#766859] truncate">
             Tap any day box to charge or drain its battery.
           </p>
         </div>
@@ -514,7 +514,7 @@ export function EnergyPage() {
               type="button"
               onClick={() => setViewMode(mode)}
               className={[
-                "rounded-md px-2.5 py-1 text-[11px] font-bold capitalize transition",
+                "rounded-md px-3.5 py-1.5 text-xs font-bold capitalize transition",
                 viewMode === mode
                   ? "bg-[#2F261E] text-[#FAF5EA]"
                   : "text-[#6B5B4B] hover:text-[#2F261E]",
@@ -532,17 +532,17 @@ export function EnergyPage() {
             <button
               type="button"
               onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-[#EFE6D5]"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-base font-bold hover:bg-[#EFE6D5]"
             >
               ‹
             </button>
-            <span className="font-hand text-2xl font-bold text-[#2F261E]">
+            <span className="font-hand text-3xl font-bold text-[#2F261E]">
               {MONTH_NAMES[activeMonth - 1]} {settings.activeYear}
             </span>
             <button
               type="button"
               onClick={() => setActiveMonth(activeMonth === 12 ? 1 : activeMonth + 1)}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold hover:bg-[#EFE6D5]"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-base font-bold hover:bg-[#EFE6D5]"
             >
               ›
             </button>
@@ -575,13 +575,13 @@ export function EnergyPage() {
                         cell.dateKey === todayKey ? "ring-1 ring-[#C85A32]" : "",
                       ].join(" ")}
                     >
-                      <span className="text-[10px] font-bold text-[#5A4C3E] leading-none">
+                      <span className="text-xs font-bold text-[#5A4C3E] leading-none">
                         {cell.dayNumber}
                       </span>
                       {energy ? (
-                        <BatteryFillIcon level={energy} className="w-5 h-2.5 text-[#2F261E]" />
+                        <BatteryFillIcon level={energy} className="w-6 h-3 text-[#2F261E]" />
                       ) : (
-                        <span className="text-[9px] text-[#C2B49E]">—</span>
+                        <span className="text-[10px] text-[#C2B49E]">—</span>
                       )}
                     </button>
                   );
@@ -592,12 +592,12 @@ export function EnergyPage() {
         </div>
       ) : (
         <div>
-          <div className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
+          <div className="grid grid-cols-[20px_repeat(12,minmax(0,1fr))] gap-[2px] mb-1">
             <div />
             {MONTH_SHORT_NAMES.map((m, idx) => (
               <div
                 key={idx}
-                className="text-center font-hand text-xs font-bold text-[#6B5B4B] leading-none"
+                className="text-center font-hand text-sm font-bold text-[#6B5B4B] leading-none"
               >
                 {m}
               </div>
@@ -608,9 +608,9 @@ export function EnergyPage() {
             {matrix.map((row, rowIdx) => (
               <div
                 key={rowIdx}
-                className="grid grid-cols-[16px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
+                className="grid grid-cols-[20px_repeat(12,minmax(0,1fr))] gap-[2px] items-center"
               >
-                <span className="text-[8px] font-mono-code text-right pr-0.5 text-[#9A8A78] leading-none">
+                <span className="text-[10px] font-mono-code text-right pr-1 text-[#9A8A78] leading-none">
                   {rowIdx + 1}
                 </span>
                 {row.map((dateKey, colIdx) => {
@@ -618,7 +618,7 @@ export function EnergyPage() {
                     return (
                       <div
                         key={`ey-empty-${rowIdx}-${colIdx}`}
-                        className="h-[14px] rounded-[2px] bg-[#EAE0CC]/35"
+                        className="h-[clamp(11px,1.58dvh,14px)] rounded-[2px] bg-[#EAE0CC]/35"
                       />
                     );
                   }
@@ -633,7 +633,7 @@ export function EnergyPage() {
                         backgroundColor: energy ? ENERGY_COLORS[energy] : undefined,
                       }}
                       className={[
-                        "h-[14px] w-full rounded-[2px] border transition active:scale-90",
+                        "h-[clamp(11px,1.58dvh,14px)] w-full rounded-[2px] border transition active:scale-90",
                         energy
                           ? "border-[#5D4C3B]/45"
                           : "border-[#D4C7AF]/65 bg-[#FFFDF8]/80 hover:border-[#8D7B68]",

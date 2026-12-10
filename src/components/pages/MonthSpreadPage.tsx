@@ -51,25 +51,25 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className={embedded ? "relative pb-4 space-y-2" : "relative px-3 py-2.5 pb-5 space-y-2.5"}>
       {/* Month Header */}
-      <div className="relative z-10 flex items-center justify-center gap-1">
+      <div className="relative z-10 flex items-center justify-center gap-2">
         <button
           type="button"
           onClick={() => setActiveMonth(activeMonth === 1 ? 12 : activeMonth - 1)}
           aria-label="Previous month"
-          className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className="w-5 h-5" />
         </button>
-        <h2 className="font-hand text-2xl font-bold text-[#2F261E] leading-none min-w-[116px] text-center">
+        <h2 className="font-hand text-3xl font-bold text-[#2F261E] leading-none min-w-[130px] text-center">
           {MONTH_NAMES[activeMonth - 1]}
         </h2>
         <button
           type="button"
           onClick={() => setActiveMonth(activeMonth === 12 ? 1 : activeMonth + 1)}
           aria-label="Next month"
-          className="w-7 h-7 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-[#5A4C3E] hover:bg-[#EFE6D5]"
         >
-          <ChevronRight className="w-4 h-4" />
+          <ChevronRight className="w-5 h-5" />
         </button>
       </div>
 
@@ -84,7 +84,7 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
               type="button"
               onClick={() => setActiveMonth(mNum)}
               className={[
-                "rounded-md py-0.5 text-[11px] font-semibold transition text-center",
+                "rounded-lg py-1.5 text-xs font-semibold transition text-center",
                 active
                   ? "bg-[#2F261E] text-[#FAF5EA]"
                   : "text-[#766859] hover:bg-[#EFE6D5]",

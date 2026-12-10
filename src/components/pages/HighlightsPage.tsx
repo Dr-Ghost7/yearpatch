@@ -54,9 +54,9 @@ export function HighlightsPage() {
         <button
           type="button"
           onClick={() => openNoteSheet(todayKey)}
-          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#2F261E] px-3 py-1.5 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C]"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#2F261E] px-4 py-2 text-xs font-bold text-[#FAF5EA] hover:bg-[#43372C]"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4" />
           Add
         </button>
       </div>
@@ -69,7 +69,7 @@ export function HighlightsPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search your notes..."
-          className="w-full rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] pl-9 pr-3 py-2.5 text-sm text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E]"
+          className="w-full rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] pl-9 pr-3 py-2.5 text-[15px] text-[#2F261E] placeholder:text-[#9A8A78] focus:outline-none focus:border-[#2F261E]"
         />
       </div>
 
@@ -92,30 +92,30 @@ export function HighlightsPage() {
                 key={entry.date}
                 type="button"
                 onClick={() => openNoteSheet(entry.date)}
-                className="w-full text-left rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/95 px-3 py-2.5 shadow-xs hover:border-[#A8967E] transition flex items-center justify-between gap-2.5"
+                className="w-full text-left rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/95 px-3.5 py-3 shadow-xs hover:border-[#A8967E] transition flex items-center justify-between gap-2.5"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
                       <span
                         style={{ backgroundColor: mood?.color ?? "#D8CBB4" }}
-                        className="w-3 h-3 rounded-xs border border-[#2F261E]/20 shrink-0"
+                        className="w-3.5 h-3.5 rounded-xs border border-[#2F261E]/20 shrink-0"
                       />
-                      <span className="font-hand text-xl font-bold text-[#2F261E] leading-none truncate">
+                      <span className="font-hand text-2xl font-bold text-[#2F261E] leading-[1.35] py-0.5 break-words">
                         {entry.highlightWord || "Note"}
                       </span>
                       {mood && (
-                        <span className="text-[10px] text-[#766859] font-semibold">
+                        <span className="text-xs text-[#766859] font-semibold">
                           ({mood.label})
                         </span>
                       )}
                     </div>
-                    <span className="font-mono-code text-[10px] text-[#8A7865] shrink-0">
+                    <span className="font-mono-code text-[11px] text-[#8A7865] shrink-0 pt-1">
                       {entry.date}
                     </span>
                   </div>
                   {entry.highlightNote && (
-                    <p className="text-xs text-[#4D3F32] mt-1 leading-snug pl-4 border-l-2 border-[#E4D9C3]">
+                    <p className="text-sm text-[#4D3F32] mt-1.5 leading-snug pl-3 border-l-2 border-[#E4D9C3]">
                       {entry.highlightNote}
                     </p>
                   )}
