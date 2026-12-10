@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { BookOpen, Pen, RotateCcw, Sticker } from "lucide-react";
+import { BookOpen, Lock, LockKeyhole, Pen, RotateCcw, Sticker } from "lucide-react";
 import { DecorationDrawer, DecorationLayer } from "@/components/craft/DecorationLayer";
+import { ShapeLockModal } from "@/components/craft/ShapeLockModal";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { CoverDoodleStroke, CoverThemeId } from "@/types/journal";
 
@@ -144,17 +145,19 @@ function normalizeStroke(
 /**
  * Interactive private hardcover shown on initial load.
  */
-export function NotebookCoverOverlay() {
+export function NotebookCoverOverlay({ closing = false }: { closing?: boolean }) {
   const isCoverClosed = useJournalStore((s) => s.isCoverClosed);
   const openCover = useJournalStore((s) => s.openCover);
   const settings = useJournalStore((s) => s.settings);
   const updateSettings = useJournalStore((s) => s.updateSettings);
+  const setCoverLockPattern = useJournalStore((s) => s.setCoverLockPattern);
 
   const [opening, setOpening] = useState(false);
   const [decorateMode, setDecorateMode] = useState(false);
   const [doodleMode, setDoodleMode] = useState(false);
   const [selectedInkId, setSelectedInkId] = useState<string>("ink");
   const [liveStroke, setLiveStroke] = useState<[number, number][] | null>(null);
+  const [lockModalMode, setLockModalMode] = useState<"setup" | "unlock" | null>(null);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const strokeRef = useRef<[number, number][]>([]);
@@ -163,6 +166,7 @@ export function NotebookCoverOverlay() {
   if (!isCoverClosed && !opening) return null;
 
   const isDark = settings.themeMode === "dark";
+  const hasLock = Boolean(settings.coverLockPattern && settings.coverLockPattern.length === 3);
   const activeThemeId: CoverThemeId = settings.coverTheme ?? "kraft";
   const theme = isDark ? DARK_COVER_THEMES[activeThemeId] : LIGHT_COVER_THEMES[activeThemeId];
   const savedStrokes = settings.coverDoodle ?? [];
@@ -178,7 +182,18 @@ export function NotebookCoverOverlay() {
     setTimeout(() => {
       openCover();
       setOpening(false);
-    }, 420);
+    }, 460);
+  };
+
+  const handleRequestOpen = () => {
+    if (opening || closing) return;
+    if (hasLock) {
+      setDecorateMode(false);
+      setDoodleMode(false);
+      setLockModalMode("unlock");
+      return;
+    }
+    handleOpen();
   };
 
   const getSvgPoint = (clientX: number, clientY: number): [number, number] | null => {
@@ -216,7 +231,11 @@ export function NotebookCoverOverlay() {
       }}
       className={[
         "absolute inset-0 z-40 w-full h-full flex flex-col justify-between p-4 pl-7 select-none overflow-hidden",
-        opening ? "animate-cover-open pointer-events-none" : "",
+        opening
+          ? "animate-cover-open pointer-events-none"
+          : closing
+            ? "animate-cover-close pointer-events-none"
+            : "",
       ].join(" ")}
     >
       {/* Left cloth spine shadow & crease */}
@@ -250,7 +269,7 @@ export function NotebookCoverOverlay() {
       <DecorationLayer pageKey="cover" decorateMode={decorateMode} />
 
       {/* Top Interactive Controls */}
-      <div className="relative z-30 flex items-center justify-between gap-2 pr-5">
+      <div className="relative z-30 flex items-center justify-between gap-1.5 pr-5">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -259,7 +278,7 @@ export function NotebookCoverOverlay() {
               setDecorateMode(false);
             }}
             className={[
-              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition shadow-xs",
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition shadow-xs",
               doodleMode
                 ? "bg-[#2F261E] text-[#FAF5EA]"
                 : "bg-[#FAF5EA]/90 text-[#4D3F32] hover:bg-[#FAF5EA]",
@@ -276,7 +295,7 @@ export function NotebookCoverOverlay() {
               setDoodleMode(false);
             }}
             className={[
-              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition shadow-xs",
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition shadow-xs",
               decorateMode
                 ? "bg-[#C85A32] text-[#FAF5EA]"
                 : "bg-[#FAF5EA]/90 text-[#4D3F32] hover:bg-[#FAF5EA]",
@@ -287,17 +306,38 @@ export function NotebookCoverOverlay() {
           </button>
         </div>
 
-        {savedStrokes.length > 0 && (
+        <div className="flex items-center gap-1.5">
+          {savedStrokes.length > 0 && (
+            <button
+              type="button"
+              onClick={() => updateSettings({ coverDoodle: [] })}
+              aria-label="Clear cover doodle"
+              title="Clear ink"
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[#FAF5EA]/90 text-[#6B5B4B] hover:bg-[#FAF5EA] shadow-xs"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => updateSettings({ coverDoodle: [] })}
-            aria-label="Clear cover doodle"
-            className="inline-flex items-center gap-1 rounded-full bg-[#FAF5EA]/90 px-2.5 py-1.5 text-xs font-semibold text-[#6B5B4B] hover:bg-[#FAF5EA]"
+            onClick={() => setLockModalMode(hasLock ? "unlock" : "setup")}
+            aria-label={hasLock ? "Diary locked — tap to unlock" : "Set shape password"}
+            className={[
+              "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition shadow-xs",
+              hasLock
+                ? "bg-[#2F261E] text-[#FAF5EA]"
+                : "bg-[#FAF5EA]/90 text-[#4D3F32] hover:bg-[#FAF5EA]",
+            ].join(" ")}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Clear ink
+            {hasLock ? (
+              <LockKeyhole className="w-3.5 h-3.5" />
+            ) : (
+              <Lock className="w-3.5 h-3.5" />
+            )}
+            {hasLock ? "Locked" : "Set Lock"}
           </button>
-        )}
+        </div>
       </div>
 
       {/* Centered Bookplate (nudged left of the elastic band) */}
@@ -419,11 +459,15 @@ export function NotebookCoverOverlay() {
         <div className="relative pt-1">
           <button
             type="button"
-            onClick={handleOpen}
+            onClick={handleRequestOpen}
             className="inline-flex items-center gap-2 rounded-full bg-[#2F261E] px-6 py-2.5 text-sm font-bold text-[#FAF5EA] shadow-sm hover:bg-[#43372C] active:scale-95 transition"
           >
-            <BookOpen className="w-4 h-4" />
-            Open Diary
+            {hasLock ? (
+              <Lock className="w-4 h-4" />
+            ) : (
+              <BookOpen className="w-4 h-4" />
+            )}
+            {hasLock ? "Unlock Diary" : "Open Diary"}
           </button>
         </div>
         </div>
@@ -466,6 +510,23 @@ export function NotebookCoverOverlay() {
           <DecorationDrawer pageKey="cover" />
         </div>
       )}
+
+      <ShapeLockModal
+        open={lockModalMode !== null}
+        mode={lockModalMode ?? "unlock"}
+        isDark={isDark}
+        hasExistingLock={hasLock}
+        expectedPattern={settings.coverLockPattern}
+        onClose={() => setLockModalMode(null)}
+        onSavePattern={(pattern) => {
+          setCoverLockPattern(pattern);
+          setLockModalMode(null);
+        }}
+        onUnlockSuccess={() => {
+          setLockModalMode(null);
+          handleOpen();
+        }}
+      />
     </div>
   );
 }

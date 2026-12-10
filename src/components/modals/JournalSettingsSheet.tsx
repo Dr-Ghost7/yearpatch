@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Download, Eye, Moon, Plus, RotateCcw, Sun, Trash2, Upload, X } from "lucide-react";
+import { Download, Eye, Lock, Moon, Plus, RotateCcw, Sun, Trash2, Upload, X } from "lucide-react";
 import { ColorWheelPicker } from "@/components/craft/ColorWheelPicker";
 import { PatternSwatch } from "@/components/craft/PatternOverlay";
+import { ShapeLockModal } from "@/components/craft/ShapeLockModal";
 import { CUSTOM_COLOR_SWATCHES, PATTERN_OPTIONS } from "@/lib/defaults";
 import { useJournalStore } from "@/store/useJournalStore";
 import type { OptionalPagesEnabled, PatternId } from "@/types/journal";
@@ -23,6 +24,7 @@ export function JournalSettingsSheet({
 }) {
   const settings = useJournalStore((s) => s.settings);
   const updateSettings = useJournalStore((s) => s.updateSettings);
+  const setCoverLockPattern = useJournalStore((s) => s.setCoverLockPattern);
   const updateMood = useJournalStore((s) => s.updateMood);
   const addMood = useJournalStore((s) => s.addMood);
   const removeMood = useJournalStore((s) => s.removeMood);
@@ -39,9 +41,14 @@ export function JournalSettingsSheet({
   const [confirmFormat, setConfirmFormat] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [openColorOptionId, setOpenColorOptionId] = useState<string | null>(null);
+  const [lockSetupOpen, setLockSetupOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!open) return null;
+
+  const hasCoverLock = Boolean(
+    settings.coverLockPattern && settings.coverLockPattern.length === 3
+  );
 
   const handleDownloadBackup = () => {
     const json = exportBackupJson();
@@ -144,6 +151,44 @@ export function JournalSettingsSheet({
               placeholder="Your Name"
               className="rounded-xl border border-[#D8CBB4] bg-[#FFFDF7] px-3 py-2 text-xs font-semibold"
             />
+          </div>
+        </section>
+
+        {/* Diary Shape Lock */}
+        <section className="rounded-xl border border-[#D8CBB4] bg-[#FFFDF7]/90 p-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Lock className="w-4 h-4 text-[#C85A32] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#2F261E]">
+                Diary Shape Lock
+              </p>
+              <p className="text-[10px] text-[#766859]">
+                {hasCoverLock
+                  ? "On — asks for your 3-shape combo every time you open."
+                  : "Optional 3-press star, heart & triangle lock."}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLockSetupOpen(true)}
+              className="rounded-full bg-[#2F261E] px-3 py-1 text-[11px] font-bold text-[#FAF5EA] hover:bg-[#43372C] transition"
+            >
+              {hasCoverLock ? "Change" : "Set Lock"}
+            </button>
+            {hasCoverLock && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCoverLockPattern(undefined);
+                  setStatusMessage("Diary shape lock turned off.");
+                }}
+                className="rounded-full bg-[#EFE6D5] px-2.5 py-1 text-[11px] font-bold text-[#5A4C3E] hover:bg-[#E4D9C3] transition"
+              >
+                Turn Off
+              </button>
+            )}
           </div>
         </section>
 
@@ -596,6 +641,19 @@ export function JournalSettingsSheet({
         </div>
         </div>
       </div>
+
+      <ShapeLockModal
+        open={lockSetupOpen}
+        mode="setup"
+        isDark={settings.themeMode === "dark"}
+        hasExistingLock={hasCoverLock}
+        onClose={() => setLockSetupOpen(false)}
+        onSavePattern={(pattern) => {
+          setCoverLockPattern(pattern);
+          setLockSetupOpen(false);
+          setStatusMessage("Diary shape lock saved.");
+        }}
+      />
     </div>
   );
 }

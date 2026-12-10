@@ -11,11 +11,18 @@ import type {
   DayEntry,
   JournalExportPayload,
   JournalSettings,
+  LockShape,
   PatternId,
   PlacedDecoration,
 } from "@/types/journal";
 
 const VALID_PATTERN_IDS = new Set<PatternId>(PATTERN_OPTIONS.map((p) => p.id));
+
+function sanitizeCoverLockPattern(raw: unknown): LockShape[] | undefined {
+  if (!Array.isArray(raw) || raw.length !== 3) return undefined;
+  const valid = raw.every((s) => s === "star" || s === "heart" || s === "triangle");
+  return valid ? ([...raw] as LockShape[]) : undefined;
+}
 
 function sanitizeCustomTrackers(rawList: unknown): CustomTrackerConfig[] {
   if (!Array.isArray(rawList)) return [];
@@ -120,6 +127,7 @@ export async function loadJournalFromIndexedDB(): Promise<PersistedJournalState>
         ...saved,
         settings: {
           ...saved.settings,
+          coverLockPattern: sanitizeCoverLockPattern(saved.settings.coverLockPattern),
           customTrackers: cleanedTrackers,
         },
       };
@@ -263,6 +271,7 @@ export function parseAndValidateJournalImport(
     coverDoodle: Array.isArray(rawSettings.coverDoodle)
       ? (rawSettings.coverDoodle as JournalSettings["coverDoodle"])
       : undefined,
+    coverLockPattern: sanitizeCoverLockPattern(rawSettings.coverLockPattern),
     themeMode: rawSettings.themeMode === "dark" ? "dark" : "light",
     patternAccessibilityMode: Boolean(rawSettings.patternAccessibilityMode),
     moods,

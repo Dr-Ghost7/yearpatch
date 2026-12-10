@@ -25,6 +25,7 @@ import type {
   DateKey,
   DayEntry,
   JournalSettings,
+  LockShape,
   MoodOption,
   OptionalPagesEnabled,
   PageId,
@@ -73,6 +74,7 @@ interface JournalStoreState {
   clearDayEntry: (dateKey: DateKey) => void;
 
   updateSettings: (patch: Partial<JournalSettings>) => void;
+  setCoverLockPattern: (pattern?: LockShape[]) => void;
   updateMood: (moodId: string, patch: Partial<MoodOption>) => void;
   addMood: (mood: MoodOption) => void;
   removeMood: (moodId: string) => void;
@@ -462,6 +464,19 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   updateSettings: (patch) => {
     set((s) => ({
       settings: { ...s.settings, ...patch },
+    }));
+    schedulePersist(get());
+  },
+
+  setCoverLockPattern: (pattern) => {
+    const clean =
+      pattern &&
+      pattern.length === 3 &&
+      pattern.every((sh) => sh === "star" || sh === "heart" || sh === "triangle")
+        ? ([...pattern] as LockShape[])
+        : undefined;
+    set((s) => ({
+      settings: { ...s.settings, coverLockPattern: clean },
     }));
     schedulePersist(get());
   },

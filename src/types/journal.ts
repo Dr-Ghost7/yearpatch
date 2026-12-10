@@ -116,6 +116,7 @@ export interface PlacedDecoration {
 
 export type CoverThemeId = "kraft" | "sage" | "rose" | "navy" | "plum" | "espresso";
 export type ThemeMode = "light" | "dark";
+export type LockShape = "star" | "heart" | "triangle";
 
 export interface CoverDoodleStroke {
   color: string;
@@ -128,6 +129,7 @@ export interface JournalSettings {
   activeYear: number;
   coverTheme?: CoverThemeId;
   coverDoodle?: Array<[number, number][] | CoverDoodleStroke>;
+  coverLockPattern?: LockShape[];
   themeMode?: ThemeMode;
   patternAccessibilityMode: boolean;
   moods: MoodOption[]; // 2-8 items

@@ -50,11 +50,13 @@ export function JournalShell() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [extrasMenuOpen, setExtrasMenuOpen] = useState(false);
+  const [coverClosing, setCoverClosing] = useState(false);
   const [flipDirection, setFlipDirection] = useState<"forward" | "backward">("forward");
   const [leavingPage, setLeavingPage] = useState<PageId | null>(null);
   const [flipNonce, setFlipNonce] = useState(0);
   const prevPageRef = useRef<PageId>(currentPage);
   const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const coverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     void hydrate();
@@ -198,8 +200,25 @@ export function JournalShell() {
   useEffect(() => {
     return () => {
       if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+      if (coverCloseTimerRef.current) clearTimeout(coverCloseTimerRef.current);
     };
   }, []);
+
+  const hasCoverLock = Boolean(
+    settings.coverLockPattern && settings.coverLockPattern.length === 3
+  );
+
+  const handleCloseCover = () => {
+    setExtrasMenuOpen(false);
+    setSettingsOpen(false);
+    setCoverClosing(true);
+    closeCover();
+    if (coverCloseTimerRef.current) clearTimeout(coverCloseTimerRef.current);
+    coverCloseTimerRef.current = setTimeout(() => {
+      setCoverClosing(false);
+      coverCloseTimerRef.current = null;
+    }, 460);
+  };
 
   const renderPageContent = (pageId: PageId) => {
     if (pageId === "year") return <YearGridPage />;
@@ -255,12 +274,23 @@ export function JournalShell() {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={closeCover}
-              title="Close notebook cover"
-              aria-label="Close notebook cover"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-[#6B5B4B] hover:bg-[#EFE6D5] transition"
+              onClick={handleCloseCover}
+              title={hasCoverLock ? "Close and lock diary" : "Close notebook cover"}
+              aria-label={hasCoverLock ? "Close and lock diary" : "Close notebook cover"}
+              className={[
+                "relative w-9 h-9 rounded-full flex items-center justify-center transition",
+                hasCoverLock
+                  ? "bg-[#EFE5D2] text-[#2F261E] hover:bg-[#E4D9C3]"
+                  : "text-[#6B5B4B] hover:bg-[#EFE6D5]",
+              ].join(" ")}
             >
               <BookLock className="w-[18px] h-[18px]" />
+              {hasCoverLock && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#C85A32]"
+                />
+              )}
             </button>
 
             <button
@@ -405,7 +435,7 @@ export function JournalShell() {
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
         />
-        <NotebookCoverOverlay />
+        <NotebookCoverOverlay closing={coverClosing} />
         <UnlockToast />
       </div>
     </div>

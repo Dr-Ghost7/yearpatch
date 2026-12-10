@@ -246,4 +246,38 @@ describe("useJournalStore hand-painting and erasing", () => {
     expect(state.activeMonth).toBe(1);
     expect(state.entries["2026-12-31"]?.moodId).toBe("radiant");
   });
+
+  it("saves, validates, and clears 3-press shape lock patterns", () => {
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+
+    expect(useJournalStore.getState().settings.coverLockPattern).toBeUndefined();
+
+    store.setCoverLockPattern(["triangle", "triangle", "heart"]);
+    expect(useJournalStore.getState().settings.coverLockPattern).toEqual([
+      "triangle",
+      "triangle",
+      "heart",
+    ]);
+
+    store.setCoverLockPattern(["star", "star"]);
+    expect(useJournalStore.getState().settings.coverLockPattern).toBeUndefined();
+
+    store.setCoverLockPattern(["star", "star", "star"]);
+    expect(useJournalStore.getState().settings.coverLockPattern).toEqual([
+      "star",
+      "star",
+      "star",
+    ]);
+
+    store.openCover();
+    expect(useJournalStore.getState().isCoverClosed).toBe(false);
+    store.closeCover();
+    expect(useJournalStore.getState().isCoverClosed).toBe(true);
+    expect(useJournalStore.getState().settings.coverLockPattern).toEqual([
+      "star",
+      "star",
+      "star",
+    ]);
+  });
 });
