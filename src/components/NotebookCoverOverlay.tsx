@@ -186,7 +186,7 @@ export function NotebookCoverOverlay() {
     const rect = svgRef.current.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return null;
     const x = Math.min(198, Math.max(2, ((clientX - rect.left) / rect.width) * 200));
-    const y = Math.min(78, Math.max(2, ((clientY - rect.top) / rect.height) * 80));
+    const y = Math.min(108, Math.max(2, ((clientY - rect.top) / rect.height) * 110));
     return [Number(x.toFixed(1)), Number(y.toFixed(1))];
   };
 
@@ -301,7 +301,7 @@ export function NotebookCoverOverlay() {
       </div>
 
       {/* Centered Bookplate */}
-      <div className="relative z-10 my-auto mx-auto w-full max-w-[270px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-5 py-5 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2">
+      <div className="relative z-10 my-auto mx-auto w-full max-w-[330px] rounded-xl border-2 border-[#CBBBA0] bg-[#FAF5EA] px-4 py-4 shadow-[0_10px_28px_rgba(47,38,30,0.16)] text-center space-y-2">
         <div className="absolute inset-2 rounded-lg border border-dashed border-[#DFD2BA] pointer-events-none" />
 
         <p className="relative text-[10px] uppercase tracking-[0.22em] font-bold text-[#8A7865]">
@@ -342,7 +342,7 @@ export function NotebookCoverOverlay() {
         <div className="relative pt-1">
           <svg
             ref={svgRef}
-            viewBox="0 0 200 80"
+            viewBox="0 0 200 110"
             onPointerDown={(e) => {
               if (!doodleMode) return;
               const pt = getSvgPoint(e.clientX, e.clientY);
@@ -369,7 +369,7 @@ export function NotebookCoverOverlay() {
             onPointerCancel={finishDoodle}
             onPointerLeave={finishDoodle}
             className={[
-              "w-full h-16 rounded-lg border border-dashed transition",
+              "w-full h-40 sm:h-44 rounded-xl border border-dashed transition",
               doodleMode
                 ? "border-[#C85A32] bg-[#FFFDF8] touch-none cursor-crosshair"
                 : "border-[#E4D9C3] bg-[#FFFDF8]/60",
@@ -378,7 +378,7 @@ export function NotebookCoverOverlay() {
             {savedStrokes.length === 0 && !liveStroke && (
               <text
                 x="100"
-                y="44"
+                y="58"
                 textAnchor="middle"
                 style={{ fill: isDark ? "#A69A8A" : "#9A8A78" }}
                 className="text-[10px] font-medium"

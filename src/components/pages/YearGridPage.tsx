@@ -21,7 +21,7 @@ export function YearGridPage() {
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
   const justScribbledDates = useJournalStore((s) => s.justScribbledDates);
 
-  const [viewMode, setViewMode] = useState<"year" | "month">("year");
+  const [viewMode, setViewMode] = useState<"year" | "month">("month");
 
   const { liveStroke, bindPointerHandlers } = useHandPainter(activeBrushMoodId);
 
@@ -46,7 +46,7 @@ export function YearGridPage() {
       {/* Year / Month Toggle inside the Year Page */}
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5">
-          {(["year", "month"] as const).map((mode) => (
+          {(["month", "year"] as const).map((mode) => (
             <button
               key={mode}
               type="button"

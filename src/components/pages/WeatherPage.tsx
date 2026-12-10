@@ -21,7 +21,7 @@ export function WeatherPage() {
   const upsertDayEntry = useJournalStore((s) => s.upsertDayEntry);
   const openDaySheet = useJournalStore((s) => s.openDaySheet);
 
-  const [viewMode, setViewMode] = useState<"year" | "month">("year");
+  const [viewMode, setViewMode] = useState<"year" | "month">("month");
   const [activeWeatherBrush, setActiveWeatherBrush] = useState<WeatherId | null>("sunny");
 
   const matrix = useMemo(() => buildYearGridMatrix(settings.activeYear), [settings.activeYear]);
@@ -53,7 +53,7 @@ export function WeatherPage() {
       {/* Year / Month Toggle */}
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5">
-          {(["year", "month"] as const).map((mode) => (
+          {(["month", "year"] as const).map((mode) => (
             <button
               key={mode}
               type="button"

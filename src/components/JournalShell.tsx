@@ -51,7 +51,10 @@ export function JournalShell() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [extrasMenuOpen, setExtrasMenuOpen] = useState(false);
   const [flipDirection, setFlipDirection] = useState<"forward" | "backward">("forward");
+  const [leavingPage, setLeavingPage] = useState<PageId | null>(null);
+  const [flipNonce, setFlipNonce] = useState(0);
   const prevPageRef = useRef<PageId>(currentPage);
+  const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     void hydrate();
@@ -178,16 +181,37 @@ export function JournalShell() {
     if (nextPage === currentPage) return;
     const prevIdx = allOrder.indexOf(prevPageRef.current);
     const nextIdx = allOrder.indexOf(nextPage);
-    setFlipDirection(
-      prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx ? "backward" : "forward"
-    );
+    const dir =
+      prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx ? "backward" : "forward";
+    setFlipDirection(dir);
+    setLeavingPage(currentPage);
+    setFlipNonce((n) => n + 1);
+    if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+    turnTimerRef.current = setTimeout(() => {
+      setLeavingPage(null);
+      turnTimerRef.current = null;
+    }, 420);
     prevPageRef.current = nextPage;
     setPage(nextPage);
   };
 
-  const activeCustomTracker = settings.customTrackers.find(
-    (t) => t.id === currentPage && t.enabled
-  );
+  useEffect(() => {
+    return () => {
+      if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+    };
+  }, []);
+
+  const renderPageContent = (pageId: PageId) => {
+    if (pageId === "year") return <YearGridPage />;
+    if (pageId === "weather") return <WeatherPage />;
+    if (pageId === "media") return <MediaPage />;
+    if (pageId === "highlights") return <HighlightsPage />;
+    if (pageId === "energy") return <EnergyPage />;
+    if (pageId === "focus") return <FocusPage />;
+    const custom = settings.customTrackers.find((t) => t.id === pageId && t.enabled);
+    return custom ? <CustomTrackerPage tracker={custom} /> : null;
+  };
+
   const isDark = settings.themeMode === "dark";
 
   const isExtraActive = extraAddons.some((e) => e.id === currentPage);
@@ -258,35 +282,41 @@ export function JournalShell() {
           </div>
         </header>
 
-        {/* Scrollable Page Content with 3D Page-Turn Animation */}
-        <main
-          className="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar"
-          onClick={() => extrasMenuOpen && setExtrasMenuOpen(false)}
-        >
-          {!hydrated ? (
-            <div className="flex h-full items-center justify-center p-6">
-              <p className="font-hand text-2xl text-[#766859]">Loading...</p>
-            </div>
-          ) : (
+        {/* Scrollable Page Content with Cover-Style 3D Page-Turn Overlay */}
+        <div className="relative flex-1 min-h-0 overflow-hidden">
+          <main
+            className="relative h-full overflow-y-auto overflow-x-hidden no-scrollbar"
+            onClick={() => extrasMenuOpen && setExtrasMenuOpen(false)}
+          >
+            {!hydrated ? (
+              <div className="flex h-full items-center justify-center p-6">
+                <p className="font-hand text-2xl text-[#766859]">Loading...</p>
+              </div>
+            ) : (
+              <div className="min-h-full">
+                {leavingPage && flipDirection === "backward"
+                  ? renderPageContent(leavingPage)
+                  : renderPageContent(currentPage)}
+              </div>
+            )}
+          </main>
+
+          {hydrated && leavingPage && (
             <div
-              key={currentPage}
+              key={`turn-${flipNonce}`}
               className={[
-                "min-h-full",
+                "pointer-events-none absolute inset-0 z-10 overflow-hidden paper-surface",
                 flipDirection === "forward"
                   ? "animate-page-forward"
                   : "animate-page-backward",
               ].join(" ")}
             >
-              {currentPage === "year" && <YearGridPage />}
-              {currentPage === "weather" && <WeatherPage />}
-              {currentPage === "media" && <MediaPage />}
-              {currentPage === "highlights" && <HighlightsPage />}
-              {currentPage === "energy" && <EnergyPage />}
-              {currentPage === "focus" && <FocusPage />}
-              {activeCustomTracker && <CustomTrackerPage tracker={activeCustomTracker} />}
+              {flipDirection === "forward"
+                ? renderPageContent(leavingPage)
+                : renderPageContent(currentPage)}
             </div>
           )}
-        </main>
+        </div>
 
         {/* Extras Add-On Popover (appears cleanly above bottom bar, zero horizontal scroll) */}
         {extrasMenuOpen && extraAddons.length > 0 && (
