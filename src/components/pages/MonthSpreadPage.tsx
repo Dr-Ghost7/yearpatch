@@ -9,7 +9,6 @@ import { useHandPainter } from "@/components/craft/useHandPainter";
 import {
   buildMonthCalendarWeeks,
   computeJournalInsights,
-  MONTH_ABBR_NAMES,
   MONTH_NAMES,
 } from "@/lib/dateGrid";
 import { MEDIA_OPTIONS } from "@/lib/defaults";
@@ -71,29 +70,6 @@ export function MonthSpreadPage({ embedded = false }: { embedded?: boolean }) {
         >
           <ChevronRight className="w-5 h-5" />
         </button>
-      </div>
-
-      {/* 12 Months Strip */}
-      <div className="relative z-10 grid grid-cols-6 gap-1">
-        {MONTH_ABBR_NAMES.map((abbr, idx) => {
-          const mNum = idx + 1;
-          const active = mNum === activeMonth;
-          return (
-            <button
-              key={abbr}
-              type="button"
-              onClick={() => setActiveMonth(mNum)}
-              className={[
-                "rounded-lg py-1.5 text-xs font-semibold transition text-center",
-                active
-                  ? "bg-[#2F261E] text-[#FAF5EA]"
-                  : "text-[#766859] hover:bg-[#EFE6D5]",
-              ].join(" ")}
-            >
-              {abbr}
-            </button>
-          );
-        })}
       </div>
 
       {/* Color Key & Painter */}
