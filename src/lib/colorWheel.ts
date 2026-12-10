@@ -116,3 +116,26 @@ export function wheelHsToPercent(
     yPct: 50 + Math.sin(rad) * sat * 50,
   };
 }
+
+/**
+ * WCAG 2.x relative luminance (0 = black, 1 = white).
+ */
+export function getRelativeLuminance(hex: string): number {
+  const normalized = normalizeHex(hex);
+  if (!normalized) return 1;
+  const [r, g, b] = [
+    parseInt(normalized.slice(1, 3), 16) / 255,
+    parseInt(normalized.slice(3, 5), 16) / 255,
+    parseInt(normalized.slice(5, 7), 16) / 255,
+  ].map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/**
+ * Returns true when a color is dark enough that overlaid ink/patterns should switch to white.
+ */
+export function isDarkColor(hex?: string | null): boolean {
+  if (!hex) return false;
+  return getRelativeLuminance(hex) < 0.24;
+}

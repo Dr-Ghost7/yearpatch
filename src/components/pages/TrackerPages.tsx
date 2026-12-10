@@ -7,6 +7,7 @@ import { DayLockStatus } from "@/components/craft/DayLockStatus";
 import { InteractiveBattery } from "@/components/craft/InteractiveBattery";
 import { PatternOverlay, PatternSwatch } from "@/components/craft/PatternOverlay";
 import { ERASER_BRUSH_ID, useHandPainter } from "@/components/craft/useHandPainter";
+import { isDarkColor } from "@/lib/colorWheel";
 import {
   buildMonthCalendarWeeks,
   buildYearGridMatrix,
@@ -86,6 +87,9 @@ function TrackerCell({
     (allStrokes.length > 0 ? allStrokes[allStrokes.length - 1]?.moodId : fallbackOptionId);
   const activePattern: PatternId =
     (activeOptionId ? optionPatternMap.get(activeOptionId) : undefined) ?? "solid";
+  const activeColor =
+    (activeOptionId ? optionColorMap.get(activeOptionId) : undefined) ?? fallbackColor;
+  const darkPaint = isDarkColor(activeColor);
   const patternUid = `tpat-${dateKey}-${compact ? "c" : "m"}`;
 
   return (
@@ -135,7 +139,11 @@ function TrackerCell({
             )
           )}
           {patternMode && activePattern !== "solid" && (
-            <PatternOverlay pattern={activePattern} uniqueId={patternUid} />
+            <PatternOverlay
+              pattern={activePattern}
+              uniqueId={patternUid}
+              backgroundColor={activeColor}
+            />
           )}
         </svg>
       )}
@@ -144,7 +152,9 @@ function TrackerCell({
           className={[
             "relative z-10 text-[10px] font-bold pointer-events-none",
             hasPaint
-              ? "text-[#241C14]/90 drop-shadow-[0_1px_0_rgba(255,255,255,0.75)]"
+              ? darkPaint
+                ? "text-[#FAF5EA]/95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]"
+                : "text-[#241C14]/90 drop-shadow-[0_1px_0_rgba(255,255,255,0.75)]"
               : "text-[#6B5B4B]",
           ].join(" ")}
         >

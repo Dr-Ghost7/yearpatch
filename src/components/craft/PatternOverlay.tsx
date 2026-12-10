@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useId } from "react";
+import { isDarkColor } from "@/lib/colorWheel";
 import type { PatternId } from "@/types/journal";
 
 /**
  * SVG pattern defs + rect fill overlay used inside painted day squares
  * so color-blind readers can distinguish moods and custom tracker options.
+ * Automatically flips pattern strokes to warm white on dark fill colors.
  */
 export function PatternOverlay({
   pattern,
   uniqueId,
+  backgroundColor,
   x = 2,
   y = 2,
   width = 32,
@@ -18,6 +21,7 @@ export function PatternOverlay({
 }: {
   pattern: PatternId;
   uniqueId: string;
+  backgroundColor?: string;
   x?: number;
   y?: number;
   width?: number;
@@ -26,12 +30,19 @@ export function PatternOverlay({
 }) {
   if (pattern === "solid") return null;
 
+  const darkBg = isDarkColor(backgroundColor);
+  const dotInk = darkBg ? "rgba(255,252,245,0.62)" : "rgba(47,38,30,0.34)";
+  const lineInk = darkBg ? "rgba(255,252,245,0.58)" : "rgba(47,38,30,0.34)";
+  const crossInk = darkBg ? "rgba(255,252,245,0.54)" : "rgba(47,38,30,0.3)";
+  const waveInk = darkBg ? "rgba(255,252,245,0.62)" : "rgba(47,38,30,0.36)";
+  const gridInk = darkBg ? "rgba(255,252,245,0.56)" : "rgba(47,38,30,0.32)";
+
   return (
     <>
       <defs>
         {pattern === "dots" && (
           <pattern id={uniqueId} width="8" height="8" patternUnits="userSpaceOnUse">
-            <circle cx="3" cy="3" r="1.4" fill="rgba(47,38,30,0.34)" />
+            <circle cx="3" cy="3" r="1.4" fill={dotInk} />
           </pattern>
         )}
         {pattern === "diagonal" && (
@@ -47,7 +58,7 @@ export function PatternOverlay({
               y1="0"
               x2="0"
               y2="7"
-              stroke="rgba(47,38,30,0.34)"
+              stroke={lineInk}
               strokeWidth="1.8"
             />
           </pattern>
@@ -56,7 +67,7 @@ export function PatternOverlay({
           <pattern id={uniqueId} width="8" height="8" patternUnits="userSpaceOnUse">
             <path
               d="M0 0 L8 8 M8 0 L0 8"
-              stroke="rgba(47,38,30,0.3)"
+              stroke={crossInk}
               strokeWidth="1.2"
             />
           </pattern>
@@ -66,7 +77,7 @@ export function PatternOverlay({
             <path
               d="M0 4 Q 3 1, 6 4 T 12 4"
               fill="none"
-              stroke="rgba(47,38,30,0.36)"
+              stroke={waveInk}
               strokeWidth="1.4"
             />
           </pattern>
@@ -76,13 +87,21 @@ export function PatternOverlay({
             <path
               d="M 8 0 L 0 0 0 8"
               fill="none"
-              stroke="rgba(47,38,30,0.32)"
+              stroke={gridInk}
               strokeWidth="1.15"
             />
           </pattern>
         )}
       </defs>
-      <rect x={x} y={y} width={width} height={height} rx={rx} fill={`url(#${uniqueId})`} />
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={rx}
+        fill={`url(#${uniqueId})`}
+        data-pattern-tone={darkBg ? "light" : "dark"}
+      />
     </>
   );
 }
@@ -116,6 +135,7 @@ export function PatternSwatch({
           <PatternOverlay
             pattern={pattern}
             uniqueId={safeId}
+            backgroundColor={color}
             x={0}
             y={0}
             width={16}

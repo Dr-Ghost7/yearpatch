@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  getRelativeLuminance,
   hexToHsv,
   hsvToHex,
+  isDarkColor,
   normalizeHex,
   pointToWheelHs,
   wheelHsToPercent,
@@ -37,5 +39,20 @@ describe("colorWheel utilities", () => {
     const leftEdge = wheelHsToPercent(180, 1);
     expect(leftEdge.xPct).toBeCloseTo(0, 4);
     expect(leftEdge.yPct).toBeCloseTo(50, 4);
+  });
+
+  it("detects dark colors accurately so patterns and labels switch to light ink", () => {
+    expect(getRelativeLuminance("#000000")).toBe(0);
+    expect(getRelativeLuminance("#FFFFFF")).toBe(1);
+
+    expect(isDarkColor("#000000")).toBe(true);
+    expect(isDarkColor("#1A1A2E")).toBe(true);
+    expect(isDarkColor("#6D597A")).toBe(true);
+    expect(isDarkColor("#0072B2")).toBe(true);
+
+    expect(isDarkColor("#FAF5EA")).toBe(false);
+    expect(isDarkColor("#F4A261")).toBe(false);
+    expect(isDarkColor("#8AB17D")).toBe(false);
+    expect(isDarkColor(undefined)).toBe(false);
   });
 });

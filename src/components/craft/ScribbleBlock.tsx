@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { MediaTypeIcon, WeatherIcon } from "@/components/craft/CraftIcons";
 import { PatternOverlay } from "@/components/craft/PatternOverlay";
+import { isDarkColor } from "@/lib/colorWheel";
 import type { DayEntry, HandStroke, MoodOption } from "@/types/journal";
 
 function buildScribblePath(seed: number): string {
@@ -79,6 +80,11 @@ export function ScribbleBlock({
   const effectiveMood =
     mood ??
     (liveStroke && moodMap ? moodMap.get(liveStroke.moodId) : undefined);
+  const lastStrokeColor = hasHandStrokes
+    ? moodMap?.get(allStrokes[allStrokes.length - 1]!.moodId)?.color
+    : undefined;
+  const activePaintColor = lastStrokeColor ?? effectiveMood?.color;
+  const darkPaint = isDarkColor(activePaintColor);
 
   const hasPaint = hasHandStrokes || Boolean(effectiveMood);
   const weather = showWeatherLayer ? entry?.weather : undefined;
@@ -153,7 +159,11 @@ export function ScribbleBlock({
             )
           )}
           {patternMode && effectiveMood && (
-            <PatternOverlay pattern={effectiveMood.pattern} uniqueId={patternUid} />
+            <PatternOverlay
+              pattern={effectiveMood.pattern}
+              uniqueId={patternUid}
+              backgroundColor={activePaintColor}
+            />
           )}
         </svg>
       )}
@@ -162,12 +172,22 @@ export function ScribbleBlock({
       {size === "compact" ? (
         <>
           {weather && (
-            <span className="absolute top-[1px] right-[1px] pointer-events-none z-10 text-[#231B14]/80">
+            <span
+              className={[
+                "absolute top-[1px] right-[1px] pointer-events-none z-10",
+                darkPaint ? "text-[#FAF5EA]/90" : "text-[#231B14]/80",
+              ].join(" ")}
+            >
               <WeatherIcon weather={weather} className="w-2 h-2" strokeWidth={2.4} />
             </span>
           )}
           {media && (
-            <span className="absolute bottom-[1px] left-[1px] w-1.5 h-1.5 rounded-full bg-[#2F261E]/75 pointer-events-none z-10" />
+            <span
+              className={[
+                "absolute bottom-[1px] left-[1px] w-1.5 h-1.5 rounded-full pointer-events-none z-10",
+                darkPaint ? "bg-[#FAF5EA]/85" : "bg-[#2F261E]/75",
+              ].join(" ")}
+            />
           )}
         </>
       ) : (
@@ -178,7 +198,9 @@ export function ScribbleBlock({
               className={[
                 "absolute top-1 left-1 text-xs leading-none font-bold pointer-events-none z-10",
                 hasPaint
-                  ? "text-[#241C14]/90 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]"
+                  ? darkPaint
+                    ? "text-[#FAF5EA]/95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]"
+                    : "text-[#241C14]/90 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]"
                   : "text-[#7A6B5D]",
               ].join(" ")}
             >
@@ -186,12 +208,26 @@ export function ScribbleBlock({
             </span>
           )}
           {weather && (
-            <span className="absolute top-1 right-1 pointer-events-none z-10 text-[#231B14]/85 drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
+            <span
+              className={[
+                "absolute top-1 right-1 pointer-events-none z-10",
+                darkPaint
+                  ? "text-[#FAF5EA]/95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]"
+                  : "text-[#231B14]/85 drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]",
+              ].join(" ")}
+            >
               <WeatherIcon weather={weather} className="w-3.5 h-3.5" strokeWidth={2.2} />
             </span>
           )}
           {media && (
-            <span className="absolute bottom-1 left-1 pointer-events-none z-10 text-[#231B14]/85 drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
+            <span
+              className={[
+                "absolute bottom-1 left-1 pointer-events-none z-10",
+                darkPaint
+                  ? "text-[#FAF5EA]/95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]"
+                  : "text-[#231B14]/85 drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]",
+              ].join(" ")}
+            >
               <MediaTypeIcon type={media.type} className="w-3.5 h-3.5" strokeWidth={2.2} />
             </span>
           )}
