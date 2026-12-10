@@ -86,4 +86,26 @@ describe("stickers and washi unlock progression", () => {
     expect(STICKER_CATALOG.find((s) => s.id === "sticker-three-streak")?.isUnlocked(ctx2027)).toBe(true);
     expect(STICKER_CATALOG.find((s) => s.id === "sticker-first-week")?.isUnlocked(ctx2027)).toBe(true);
   });
+
+  it("keeps Cover Artist sticker unlocked even after clearing cover ink", () => {
+    const coverArtist = STICKER_CATALOG.find((s) => s.id === "sticker-cover-artist")!;
+    expect(
+      coverArtist.isUnlocked({
+        year: 2026,
+        entries: {},
+        moods: DEFAULT_MOODS,
+        settings: {
+          title: "YearPatch",
+          ownerName: "My Journal",
+          activeYear: 2026,
+          patternAccessibilityMode: false,
+          moods: DEFAULT_MOODS,
+          optionalPages: { energy: false, focus: false, media: true, highlights: true },
+          customTrackers: [],
+          hasDoodledCover: true,
+          coverDoodle: [],
+        },
+      })
+    ).toBe(true);
+  });
 });

@@ -127,6 +127,9 @@ export async function loadJournalFromIndexedDB(): Promise<PersistedJournalState>
         ...saved,
         settings: {
           ...saved.settings,
+          hasDoodledCover: Boolean(
+            saved.settings.hasDoodledCover || saved.settings.coverDoodle?.length
+          ),
           coverLockPattern: sanitizeCoverLockPattern(saved.settings.coverLockPattern),
           customTrackers: cleanedTrackers,
         },
@@ -271,6 +274,10 @@ export function parseAndValidateJournalImport(
     coverDoodle: Array.isArray(rawSettings.coverDoodle)
       ? (rawSettings.coverDoodle as JournalSettings["coverDoodle"])
       : undefined,
+    hasDoodledCover: Boolean(
+      rawSettings.hasDoodledCover ||
+        (Array.isArray(rawSettings.coverDoodle) && rawSettings.coverDoodle.length > 0)
+    ),
     coverLockPattern: sanitizeCoverLockPattern(rawSettings.coverLockPattern),
     themeMode: rawSettings.themeMode === "dark" ? "dark" : "light",
     patternAccessibilityMode: Boolean(rawSettings.patternAccessibilityMode),

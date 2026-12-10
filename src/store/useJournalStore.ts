@@ -462,9 +462,13 @@ export const useJournalStore = create<JournalStoreState>((set, get) => ({
   },
 
   updateSettings: (patch) => {
-    set((s) => ({
-      settings: { ...s.settings, ...patch },
-    }));
+    set((s) => {
+      const nextSettings: JournalSettings = { ...s.settings, ...patch };
+      if (patch.coverDoodle && patch.coverDoodle.length > 0) {
+        nextSettings.hasDoodledCover = true;
+      }
+      return { settings: nextSettings };
+    });
     schedulePersist(get());
   },
 

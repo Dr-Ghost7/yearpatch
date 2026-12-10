@@ -213,6 +213,7 @@ export function NotebookCoverOverlay({ closing = false }: { closing?: boolean })
     setLiveStroke(null);
     if (pts.length > 0) {
       updateSettings({
+        hasDoodledCover: true,
         coverDoodle: [
           ...savedStrokes.slice(-24),
           { color: activeInkColor, points: pts },

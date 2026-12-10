@@ -271,8 +271,10 @@ export const STICKER_CATALOG: StickerDefinition[] = [
     description: "Doodle on your cover",
     color: "#6848E8",
     imageSrc: "/stickers/sticker-cover-artist.png",
-    isUnlocked: ({ settings }) => Boolean(settings?.coverDoodle?.length),
-    getProgress: ({ settings }) => (settings?.coverDoodle?.length ? "1/1" : "0/1"),
+    isUnlocked: ({ settings }) =>
+      Boolean(settings?.hasDoodledCover || settings?.coverDoodle?.length),
+    getProgress: ({ settings }) =>
+      settings?.hasDoodledCover || settings?.coverDoodle?.length ? "1/1" : "0/1",
   },
   {
     id: "sticker-three-streak",

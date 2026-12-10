@@ -280,4 +280,19 @@ describe("useJournalStore hand-painting and erasing", () => {
       "star",
     ]);
   });
+
+  it("remembers cover doodle unlock even after clearing ink strokes", () => {
+    const store = useJournalStore.getState();
+    store.resetBlankJournal();
+
+    expect(useJournalStore.getState().settings.hasDoodledCover).toBeFalsy();
+    store.updateSettings({
+      coverDoodle: [{ color: "#2F261E", points: [[10, 10], [30, 30]] }],
+    });
+    expect(useJournalStore.getState().settings.hasDoodledCover).toBe(true);
+
+    store.updateSettings({ coverDoodle: [] });
+    expect(useJournalStore.getState().settings.coverDoodle).toEqual([]);
+    expect(useJournalStore.getState().settings.hasDoodledCover).toBe(true);
+  });
 });

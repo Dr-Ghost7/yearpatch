@@ -129,6 +129,7 @@ export interface JournalSettings {
   activeYear: number;
   coverTheme?: CoverThemeId;
   coverDoodle?: Array<[number, number][] | CoverDoodleStroke>;
+  hasDoodledCover?: boolean;
   coverLockPattern?: LockShape[];
   themeMode?: ThemeMode;
   patternAccessibilityMode: boolean;
