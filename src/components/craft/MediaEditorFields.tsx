@@ -257,7 +257,7 @@ export function MediaEditorFields({
                   ? candidates.length > 1
                     ? "Tap a cover option above"
                     : "Cover saved"
-                  : `${activeOpt?.label ?? "Media"} placeholder`}
+                  : null}
             </span>
 
             <div className="flex items-center gap-0.5 shrink-0">
