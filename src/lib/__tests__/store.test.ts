@@ -174,7 +174,7 @@ describe("useJournalStore hand-painting and erasing", () => {
     expect(useJournalStore.getState().entries[today]).toBeUndefined();
   });
 
-  it("strictly locks past and future days and rolls over at midnight", () => {
+  it("allows editing today and yesterday (48h grace window) and locks older/future days", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 9, 23, 59, 50));
 
@@ -184,33 +184,40 @@ describe("useJournalStore hand-painting and erasing", () => {
 
     const dec9 = "2026-12-09";
     const dec8 = addDaysToDateKey(dec9, -1);
+    const dec7 = addDaysToDateKey(dec9, -2);
     const dec10 = addDaysToDateKey(dec9, 1);
 
-    // Reject past and future mutations
-    store.paintMoodOnDate(dec8, "radiant");
-    store.appendHandStroke(dec8, "cozy", [[4, 4], [20, 20]]);
-    store.upsertDayEntry(dec8, { weather: "sunny", energy: 5 });
-    store.setTrackerValue(dec8, "focus", "done");
+    // Reject 2+ days ago and future mutations
+    store.paintMoodOnDate(dec7, "radiant");
+    store.appendHandStroke(dec7, "cozy", [[4, 4], [20, 20]]);
+    store.upsertDayEntry(dec7, { weather: "sunny", energy: 5 });
+    store.setTrackerValue(dec7, "focus", "done");
     store.paintMoodOnDate(dec10, "calm");
     store.upsertDayEntry(dec10, { highlightNote: "Future note" });
 
-    expect(useJournalStore.getState().entries[dec8]).toBeUndefined();
+    expect(useJournalStore.getState().entries[dec7]).toBeUndefined();
     expect(useJournalStore.getState().entries[dec10]).toBeUndefined();
 
-    // Allow today (Dec 9)
+    // Allow yesterday (Dec 8) during grace period and today (Dec 9)
+    store.paintMoodOnDate(dec8, "calm");
     store.paintMoodOnDate(dec9, "radiant");
+    expect(useJournalStore.getState().entries[dec8]?.moodId).toBe("calm");
     expect(useJournalStore.getState().entries[dec9]?.moodId).toBe("radiant");
 
-    // Advance past midnight -> Dec 10 becomes today, Dec 9 becomes locked
+    // Advance past midnight -> Dec 10 is today, Dec 9 stays editable as yesterday, Dec 8 locks
     vi.setSystemTime(new Date(2026, 11, 10, 0, 0, 5));
     useJournalStore.getState().refreshTodayKey();
     expect(useJournalStore.getState().todayKey).toBe(dec10);
 
-    // Dec 9 cannot be erased or modified anymore
-    useJournalStore.getState().eraseMoodOnDate(dec9);
-    useJournalStore.getState().clearDayEntry(dec9);
-    useJournalStore.getState().upsertDayEntry(dec9, { moodId: "tired" });
-    expect(useJournalStore.getState().entries[dec9]?.moodId).toBe("radiant");
+    // Dec 8 is now locked
+    useJournalStore.getState().eraseMoodOnDate(dec8);
+    useJournalStore.getState().clearDayEntry(dec8);
+    useJournalStore.getState().upsertDayEntry(dec8, { moodId: "tired" });
+    expect(useJournalStore.getState().entries[dec8]?.moodId).toBe("calm");
+
+    // Dec 9 stays editable throughout Dec 10
+    useJournalStore.getState().upsertDayEntry(dec9, { weather: "sunny" });
+    expect(useJournalStore.getState().entries[dec9]?.weather).toBe("sunny");
 
     // Dec 10 is now editable
     useJournalStore.getState().paintMoodOnDate(dec10, "calm");

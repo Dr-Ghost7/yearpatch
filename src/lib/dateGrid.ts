@@ -127,13 +127,14 @@ export function getLocalTodayKey(now: Date = new Date()): DateKey {
 }
 
 /**
- * Only today's box (matching device local date) may be edited or marked.
+ * Today and yesterday (a 48-hour grace window matching device local date)
+ * may be edited or marked; older past days and future days are locked.
  */
 export function isEditableDateKey(
   dateKey: DateKey,
   todayKey: DateKey = getLocalTodayKey()
 ): boolean {
-  return dateKey === todayKey;
+  return dateKey === todayKey || dateKey === addDaysToDateKey(todayKey, -1);
 }
 
 /**

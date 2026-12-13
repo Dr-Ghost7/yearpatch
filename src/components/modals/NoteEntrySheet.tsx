@@ -8,6 +8,7 @@ import { HorizontalShelf } from "@/components/craft/HorizontalShelf";
 import {
   addDaysToDateKey,
   getWeekdayIndex,
+  isEditableDateKey,
   MONTH_ABBR_NAMES,
   parseDateKey,
   sanitizeOneWord,
@@ -42,6 +43,7 @@ export function NoteEntrySheet() {
   if (!selectedNoteDate || !parsed) return null;
 
   const isToday = selectedNoteDate === todayKey;
+  const canEdit = isEditableDateKey(selectedNoteDate, todayKey);
   const entry = entries[selectedNoteDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedNoteDate)];
   const prettyDate = `${weekday}, ${MONTH_ABBR_NAMES[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
@@ -121,7 +123,7 @@ export function NoteEntrySheet() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#5A4C3E]">
                 Daily Note
               </span>
-              {hasNote && isToday && (
+              {hasNote && canEdit && (
                 <button
                   type="button"
                   onClick={() =>
@@ -140,8 +142,8 @@ export function NoteEntrySheet() {
 
             <input
               type="text"
-              readOnly={!isToday}
-              disabled={!isToday}
+              readOnly={!canEdit}
+              disabled={!canEdit}
               value={entry?.highlightWord ?? ""}
               onKeyDown={(e) => {
                 if (e.key === " ") e.preventDefault();
@@ -151,19 +153,19 @@ export function NoteEntrySheet() {
                   highlightWord: sanitizeOneWord(e.target.value),
                 })
               }
-              placeholder={isToday ? "One word (e.g. Coffee, Cozy)" : "No word logged"}
+              placeholder={canEdit ? "One word (e.g. Coffee, Cozy)" : "No word logged"}
               className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-2xl leading-[1.35] font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
             />
 
             <textarea
               rows={4}
-              readOnly={!isToday}
-              disabled={!isToday}
+              readOnly={!canEdit}
+              disabled={!canEdit}
               value={entry?.highlightNote ?? ""}
               onChange={(e) =>
                 upsertDayEntry(selectedNoteDate, { highlightNote: e.target.value })
               }
-              placeholder={isToday ? "Write whatever happened today..." : "No note logged"}
+              placeholder={canEdit ? "Write whatever happened today..." : "No note logged"}
               className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2.5 text-[15px] text-[#2F261E] leading-relaxed resize-none focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
             />
 
@@ -175,7 +177,7 @@ export function NoteEntrySheet() {
               <HorizontalShelf>
                 <button
                   type="button"
-                  disabled={!isToday}
+                  disabled={!canEdit}
                   onClick={() =>
                     upsertDayEntry(selectedNoteDate, { noteStickerId: undefined })
                   }
@@ -194,7 +196,7 @@ export function NoteEntrySheet() {
                     <button
                       key={st.id}
                       type="button"
-                      disabled={!isToday}
+                      disabled={!canEdit}
                       onClick={() =>
                         upsertDayEntry(selectedNoteDate, {
                           noteStickerId: selected ? undefined : st.id,

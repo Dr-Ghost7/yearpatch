@@ -5,6 +5,7 @@ import { WeatherIcon } from "@/components/craft/CraftIcons";
 import {
   buildMonthCalendarWeeks,
   buildYearGridMatrix,
+  isEditableDateKey,
   MONTH_NAMES,
   MONTH_SHORT_NAMES,
 } from "@/lib/dateGrid";
@@ -41,7 +42,7 @@ export function WeatherPage() {
   }, [entries, settings.activeYear]);
 
   const handleDayClick = (dateKey: string) => {
-    if (activeWeatherBrush && dateKey === todayKey) {
+    if (activeWeatherBrush && isEditableDateKey(dateKey, todayKey)) {
       upsertDayEntry(dateKey, { weather: activeWeatherBrush });
     } else {
       openDaySheet(dateKey);

@@ -89,13 +89,15 @@ describe("dateGrid calendar & leap year integrity", () => {
     expect(insights.weekdayMoodInsight).toContain("Mondays are mostly");
   });
 
-  it("enforces today-only lock and calculates countdown to midnight", () => {
+  it("enforces 48h grace window (today and yesterday) and calculates countdown to midnight", () => {
     const mockNow = new Date(2026, 11, 9, 23, 30, 15, 0); // Dec 9, 2026 23:30:15
     const today = getLocalTodayKey(mockNow);
     expect(today).toBe("2026-12-09");
-    expect(isEditableDateKey("2026-12-09", today)).toBe(true);
-    expect(isEditableDateKey("2026-12-08", today)).toBe(false);
-    expect(isEditableDateKey("2026-12-10", today)).toBe(false);
+    expect(isEditableDateKey("2026-12-09", today)).toBe(true); // today
+    expect(isEditableDateKey("2026-12-08", today)).toBe(true); // yesterday grace period
+    expect(isEditableDateKey("2026-12-07", today)).toBe(false); // 2 days ago locked
+    expect(isEditableDateKey("2026-12-10", today)).toBe(false); // future locked
+    expect(isEditableDateKey("2026-12-31", "2027-01-01")).toBe(true); // year-boundary grace
 
     const msLeft = getMsUntilLocalMidnight(mockNow);
     expect(formatMidnightCountdown(msLeft)).toBe("0h 29m 45s");

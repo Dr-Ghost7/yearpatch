@@ -11,6 +11,7 @@ import { isDarkColor } from "@/lib/colorWheel";
 import {
   buildMonthCalendarWeeks,
   buildYearGridMatrix,
+  isEditableDateKey,
   MONTH_ABBR_NAMES,
   MONTH_NAMES,
   MONTH_SHORT_NAMES,
@@ -503,6 +504,9 @@ export function EnergyPage() {
 
   const parsedPopup = batteryPopupDate ? parseDateKey(batteryPopupDate) : null;
   const popupEnergy = batteryPopupDate ? entries[batteryPopupDate]?.energy : undefined;
+  const canEditPopup = batteryPopupDate
+    ? isEditableDateKey(batteryPopupDate, todayKey)
+    : false;
 
   return (
     <div className="relative px-3 py-2.5 pb-4 space-y-2.5 min-h-full">
@@ -676,9 +680,9 @@ export function EnergyPage() {
                     {parsedPopup.year}
                   </h3>
                   <p className="text-[11px] text-[#766859] mt-0.5">
-                    {batteryPopupDate === todayKey
+                    {canEditPopup
                       ? "Tap bars to fill or empty"
-                      : "Locked \u2022 only today can be changed"}
+                      : "Locked \u2022 48h window ended"}
                   </p>
                 </div>
                 <button
@@ -690,18 +694,18 @@ export function EnergyPage() {
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              {batteryPopupDate !== todayKey && <DayLockStatus dateKey={batteryPopupDate} />}
+              {!canEditPopup && <DayLockStatus dateKey={batteryPopupDate} />}
             </div>
 
             <InteractiveBattery
-              value={batteryPopupDate === todayKey ? draftEnergy : popupEnergy}
-              disabled={batteryPopupDate !== todayKey}
+              value={canEditPopup ? draftEnergy : popupEnergy}
+              disabled={!canEditPopup}
               onChange={(next) => setDraftEnergy(next)}
               size="lg"
             />
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              {batteryPopupDate === todayKey ? (
+              {canEditPopup ? (
                 <button
                   type="button"
                   onClick={() => setDraftEnergy(undefined)}
@@ -715,7 +719,7 @@ export function EnergyPage() {
               <button
                 type="button"
                 onClick={() => {
-                  if (batteryPopupDate === todayKey) {
+                  if (canEditPopup) {
                     upsertDayEntry(batteryPopupDate, { energy: draftEnergy });
                   }
                   setBatteryPopupDate(null);

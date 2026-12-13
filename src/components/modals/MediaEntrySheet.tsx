@@ -7,6 +7,7 @@ import { MediaEditorFields } from "@/components/craft/MediaEditorFields";
 import {
   addDaysToDateKey,
   getWeekdayIndex,
+  isEditableDateKey,
   MONTH_ABBR_NAMES,
   parseDateKey,
   WEEKDAY_NAMES,
@@ -28,6 +29,7 @@ export function MediaEntrySheet() {
   if (!selectedMediaDate || !parsed) return null;
 
   const isToday = selectedMediaDate === todayKey;
+  const canEdit = isEditableDateKey(selectedMediaDate, todayKey);
   const entry = entries[selectedMediaDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedMediaDate)];
   const prettyDate = `${weekday}, ${MONTH_ABBR_NAMES[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
@@ -101,7 +103,7 @@ export function MediaEntrySheet() {
           <div className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/90 p-3">
             <MediaEditorFields
               media={entry?.media}
-              disabled={!isToday}
+              disabled={!canEdit}
               onChange={(nextMedia) =>
                 upsertDayEntry(selectedMediaDate, { media: nextMedia })
               }

@@ -10,6 +10,7 @@ import { PatternSwatch } from "@/components/craft/PatternOverlay";
 import {
   addDaysToDateKey,
   getWeekdayIndex,
+  isEditableDateKey,
   MONTH_ABBR_NAMES,
   parseDateKey,
   sanitizeOneWord,
@@ -36,6 +37,7 @@ export function DayEntrySheet() {
   if (!selectedDate || !parsed) return null;
 
   const isToday = selectedDate === todayKey;
+  const canEdit = isEditableDateKey(selectedDate, todayKey);
   const entry = entries[selectedDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedDate)];
   const prettyDate = `${weekday}, ${MONTH_ABBR_NAMES[parsed.month - 1]} ${parsed.day}, ${parsed.year}`;
@@ -89,7 +91,7 @@ export function DayEntrySheet() {
                 Today
               </button>
             )}
-            {entry && isToday && (
+            {entry && canEdit && (
               <button
                 type="button"
                 onClick={() => clearDayEntry(selectedDate)}
@@ -130,7 +132,7 @@ export function DayEntrySheet() {
                   <button
                     key={mood.id}
                     type="button"
-                    disabled={!isToday}
+                    disabled={!canEdit}
                     onClick={() =>
                       upsertDayEntry(selectedDate, {
                         moodId: selected ? undefined : mood.id,
@@ -166,7 +168,7 @@ export function DayEntrySheet() {
                   <button
                     key={w.id}
                     type="button"
-                    disabled={!isToday}
+                    disabled={!canEdit}
                     onClick={() =>
                       upsertDayEntry(selectedDate, {
                         weather: selected ? undefined : w.id,
@@ -200,7 +202,7 @@ export function DayEntrySheet() {
                   <div className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/85 py-2.5">
                     <InteractiveBattery
                       value={entry?.energy}
-                      disabled={!isToday}
+                      disabled={!canEdit}
                       onChange={(next) => upsertDayEntry(selectedDate, { energy: next })}
                       size="md"
                     />
@@ -226,7 +228,7 @@ export function DayEntrySheet() {
                         <button
                           key={opt.id}
                           type="button"
-                          disabled={!isToday}
+                          disabled={!canEdit}
                           onClick={() =>
                             upsertDayEntry(selectedDate, {
                               focus: selected ? undefined : opt.id,
@@ -254,7 +256,7 @@ export function DayEntrySheet() {
             <section className="rounded-xl border border-[#DDD0B8] bg-[#FFFDF7]/90 p-2.5">
               <MediaEditorFields
                 media={entry?.media}
-                disabled={!isToday}
+                disabled={!canEdit}
                 onChange={(nextMedia) =>
                   upsertDayEntry(selectedDate, { media: nextMedia })
                 }
@@ -270,8 +272,8 @@ export function DayEntrySheet() {
               </span>
               <input
                 type="text"
-                readOnly={!isToday}
-                disabled={!isToday}
+                readOnly={!canEdit}
+                disabled={!canEdit}
                 value={entry?.highlightWord ?? ""}
                 onKeyDown={(e) => {
                   if (e.key === " ") e.preventDefault();
@@ -281,18 +283,18 @@ export function DayEntrySheet() {
                     highlightWord: sanitizeOneWord(e.target.value),
                   })
                 }
-                placeholder={isToday ? "One word (e.g. Coffee, Cozy)" : "No word logged"}
+                placeholder={canEdit ? "One word (e.g. Coffee, Cozy)" : "No word logged"}
                 className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-1.5 text-xl leading-[1.35] font-hand font-bold text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
               />
               <input
                 type="text"
-                readOnly={!isToday}
-                disabled={!isToday}
+                readOnly={!canEdit}
+                disabled={!canEdit}
                 value={entry?.highlightNote ?? ""}
                 onChange={(e) =>
                   upsertDayEntry(selectedDate, { highlightNote: e.target.value })
                 }
-                placeholder={isToday ? "One short line about today..." : "No note logged"}
+                placeholder={canEdit ? "One short line about today..." : "No note logged"}
                 className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-[15px] text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
               />
             </section>
@@ -314,7 +316,7 @@ export function DayEntrySheet() {
                       <button
                         key={opt.id}
                         type="button"
-                        disabled={!isToday}
+                        disabled={!canEdit}
                         onClick={() => {
                           if (selected) {
                             delete nextCustom[tracker.id];
