@@ -42,7 +42,9 @@ export function NoteEntrySheet() {
 
   if (!selectedNoteDate || !parsed) return null;
 
+  const yesterdayKey = addDaysToDateKey(todayKey, -1);
   const isToday = selectedNoteDate === todayKey;
+  const isYesterday = selectedNoteDate === yesterdayKey;
   const canEdit = isEditableDateKey(selectedNoteDate, todayKey);
   const entry = entries[selectedNoteDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedNoteDate)];
@@ -92,15 +94,6 @@ export function NoteEntrySheet() {
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {!isToday && (
-                <button
-                  type="button"
-                  onClick={() => openNoteSheet(todayKey)}
-                  className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2.5 py-1 text-xs font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
-                >
-                  Today
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => openNoteSheet(null)}
@@ -112,7 +105,34 @@ export function NoteEntrySheet() {
             </div>
           </div>
 
-          <div className="mt-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => openNoteSheet(yesterdayKey)}
+                className={[
+                  "rounded-md px-2.5 py-1 text-[11px] font-bold transition",
+                  isYesterday
+                    ? "bg-[#2F261E] text-[#FAF5EA]"
+                    : "text-[#6B5B4B] hover:text-[#2F261E]",
+                ].join(" ")}
+              >
+                Yesterday
+              </button>
+              <button
+                type="button"
+                onClick={() => openNoteSheet(todayKey)}
+                className={[
+                  "rounded-md px-2.5 py-1 text-[11px] font-bold transition",
+                  isToday
+                    ? "bg-[#2F261E] text-[#FAF5EA]"
+                    : "text-[#6B5B4B] hover:text-[#2F261E]",
+                ].join(" ")}
+              >
+                Today
+              </button>
+            </div>
+
             <DayLockStatus dateKey={selectedNoteDate} />
           </div>
         </div>
@@ -165,7 +185,13 @@ export function NoteEntrySheet() {
               onChange={(e) =>
                 upsertDayEntry(selectedNoteDate, { highlightNote: e.target.value })
               }
-              placeholder={canEdit ? "Write whatever happened today..." : "No note logged"}
+              placeholder={
+                canEdit
+                  ? isToday
+                    ? "Write whatever happened today..."
+                    : "Write whatever happened yesterday..."
+                  : "No note logged"
+              }
               className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2.5 text-[15px] text-[#2F261E] leading-relaxed resize-none focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
             />
 

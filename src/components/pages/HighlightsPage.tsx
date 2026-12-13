@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { StickerArtwork } from "@/components/craft/CraftIcons";
+import { addDaysToDateKey, MONTH_ABBR_NAMES, parseDateKey } from "@/lib/dateGrid";
 import { STICKER_CATALOG } from "@/lib/stickers";
 import { useJournalStore } from "@/store/useJournalStore";
 
@@ -13,6 +14,22 @@ export function HighlightsPage() {
   const openNoteSheet = useJournalStore((s) => s.openNoteSheet);
 
   const [query, setQuery] = useState("");
+  const yesterdayKey = addDaysToDateKey(todayKey, -1);
+  const yesterdayParsed = parseDateKey(yesterdayKey);
+  const yesterdayEntry = entries[yesterdayKey];
+  const hasYesterdayNote = Boolean(
+    yesterdayEntry?.highlightWord?.trim() ||
+      yesterdayEntry?.highlightNote?.trim() ||
+      yesterdayEntry?.noteStickerId
+  );
+  const showYesterdayPrompt =
+    !query.trim() &&
+    !hasYesterdayNote &&
+    yesterdayKey.startsWith(`${settings.activeYear}-`);
+  const yesterdayLabel = yesterdayParsed
+    ? `${MONTH_ABBR_NAMES[yesterdayParsed.month - 1]} ${yesterdayParsed.day}`
+    : yesterdayKey;
+
   const moodById = useMemo(
     () => new Map(settings.moods.map((m) => [m.id, m])),
     [settings.moods]
@@ -74,11 +91,26 @@ export function HighlightsPage() {
       </div>
 
       <div className="space-y-2">
+        {showYesterdayPrompt && (
+          <button
+            type="button"
+            onClick={() => openNoteSheet(yesterdayKey)}
+            className="w-full rounded-xl border border-dashed border-[#CBBBA0] bg-[#FAF5EA]/85 px-3.5 py-2.5 text-left flex items-center justify-between gap-2 hover:border-[#8D7B68] hover:bg-[#EFE6D5]/60 transition"
+          >
+            <span className="text-xs font-semibold text-[#5A4C3E]">
+              Missed yesterday ({yesterdayLabel})? Tap to write its note
+            </span>
+            <span className="rounded-full bg-[#EFE5D2] px-2.5 py-0.5 text-[11px] font-bold text-[#2F261E] shrink-0">
+              + Yesterday
+            </span>
+          </button>
+        )}
+
         {highlights.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#D4C5AC] bg-[#FFFDF7]/60 p-5 text-center">
             <p className="font-hand text-xl text-[#5A4C3E]">No notes yet</p>
             <p className="text-xs text-[#8A7865] mt-0.5">
-              Tap &ldquo;Add&rdquo; to write a note and pick a sticker for any day.
+              Tap &ldquo;Add&rdquo; to write a note for today or yesterday.
             </p>
           </div>
         ) : (

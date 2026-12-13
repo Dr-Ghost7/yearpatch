@@ -125,7 +125,7 @@ export function MediaPage() {
           <div className="rounded-xl border border-dashed border-[#D4C5AC] bg-[#FFFDF7]/60 p-5 text-center">
             <p className="font-hand text-xl text-[#5A4C3E]">No media logged yet</p>
             <p className="text-xs text-[#8A7865] mt-0.5">
-              Tap &ldquo;Add&rdquo; or any day block to log what you watched, read, or visited.
+              Tap &ldquo;Add&rdquo; or any day block to log what you watched, read, or visited today or yesterday.
             </p>
           </div>
         ) : (

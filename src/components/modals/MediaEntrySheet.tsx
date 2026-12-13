@@ -28,7 +28,9 @@ export function MediaEntrySheet() {
 
   if (!selectedMediaDate || !parsed) return null;
 
+  const yesterdayKey = addDaysToDateKey(todayKey, -1);
   const isToday = selectedMediaDate === todayKey;
+  const isYesterday = selectedMediaDate === yesterdayKey;
   const canEdit = isEditableDateKey(selectedMediaDate, todayKey);
   const entry = entries[selectedMediaDate];
   const weekday = WEEKDAY_NAMES[getWeekdayIndex(selectedMediaDate)];
@@ -74,15 +76,6 @@ export function MediaEntrySheet() {
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {!isToday && (
-                <button
-                  type="button"
-                  onClick={() => openMediaSheet(todayKey)}
-                  className="rounded-full border border-[#D4C5AC] bg-[#FFFDF7] px-2.5 py-1 text-xs font-bold text-[#2F261E] hover:bg-[#EFE6D5]"
-                >
-                  Today
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => openMediaSheet(null)}
@@ -94,7 +87,34 @@ export function MediaEntrySheet() {
             </div>
           </div>
 
-          <div className="mt-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg bg-[#EFE5D2] p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => openMediaSheet(yesterdayKey)}
+                className={[
+                  "rounded-md px-2.5 py-1 text-[11px] font-bold transition",
+                  isYesterday
+                    ? "bg-[#2F261E] text-[#FAF5EA]"
+                    : "text-[#6B5B4B] hover:text-[#2F261E]",
+                ].join(" ")}
+              >
+                Yesterday
+              </button>
+              <button
+                type="button"
+                onClick={() => openMediaSheet(todayKey)}
+                className={[
+                  "rounded-md px-2.5 py-1 text-[11px] font-bold transition",
+                  isToday
+                    ? "bg-[#2F261E] text-[#FAF5EA]"
+                    : "text-[#6B5B4B] hover:text-[#2F261E]",
+                ].join(" ")}
+              >
+                Today
+              </button>
+            </div>
+
             <DayLockStatus dateKey={selectedMediaDate} />
           </div>
         </div>

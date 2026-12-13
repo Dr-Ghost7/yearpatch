@@ -294,7 +294,13 @@ export function DayEntrySheet() {
                 onChange={(e) =>
                   upsertDayEntry(selectedDate, { highlightNote: e.target.value })
                 }
-                placeholder={canEdit ? "One short line about today..." : "No note logged"}
+                placeholder={
+                  canEdit
+                    ? isToday
+                      ? "One short line about today..."
+                      : "One short line about yesterday..."
+                    : "No note logged"
+                }
                 className="w-full rounded-lg border border-[#D8CBB4] bg-[#FAF5EA] px-3 py-2 text-[15px] text-[#2F261E] focus:outline-none focus:border-[#8D7B68] disabled:opacity-75"
               />
             </section>
